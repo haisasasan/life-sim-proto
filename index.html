@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<title>試作</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#efe8dc;color:#2a241d;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+body{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+textarea{font:inherit;-webkit-user-select:text;user-select:text}
+.screen{position:fixed;inset:0;display:none}
+.screen.on{display:flex}
+#start{flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.big{min-width:200px;min-height:56px;padding:12px 28px;border:2px solid #4a3a2a;border-radius:14px;background:#fffaf2;font-size:18px}
+.big.sub{border-width:1px;font-size:16px;min-height:48px;color:#5b4b3a}
+#play{flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#top{flex:0 0 auto;min-height:15vh;display:flex;align-items:center;justify-content:center;padding:10px 16px;text-align:center;font-size:17px;line-height:1.55}
+#topText{transition:opacity .4s}
+#topText.dim{opacity:.45}
+#topText.flow{color:#4a3c2e}
+#stageWrap{position:relative;flex:1 1 45vh;min-height:210px;overflow:hidden}
+#stage{position:absolute;inset:0;transition:transform 1s,filter 1s}
+#stage.blur{filter:blur(3px)}
+#stage.bed{transform:translateY(6%)}
+#vig{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 45%,rgba(20,14,8,.75) 100%)}
+#vig.on{opacity:1}
+#terrain{position:absolute;inset:0;transition:background 1s}
+#terrain::after{content:"";position:absolute;pointer-events:none}
+#season{position:absolute;left:0;right:0;top:0;height:5px;transition:background 1s}
+#pieces{position:absolute;inset:0}
+#bubbles{position:absolute;inset:0;pointer-events:none}
+#memo{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;padding:14px 16px;background:rgba(20,16,12,.55);color:#cdbfa8;font-size:17px;line-height:1.6;opacity:0;transition:opacity .5s;pointer-events:none}
+#memo.on{opacity:1}
+/* terrain */
+.t-iwaya{background:radial-gradient(ellipse at 50% 115%,#7a6754 0%,#54473b 42%,#332c26 100%)}
+.t-iwaya.winter::after{right:-8%;top:8%;width:30%;height:52%;border-radius:50% 0 0 50%;background:linear-gradient(90deg,#c9ced3,#f3f5f7)}
+.t-iwaya_mouth{background:linear-gradient(90deg,#3a322b 0 34%,#6e655a 34% 39%,#dfe5ea 39% 100%)}
+.t-iwaya_mouth::after{left:39%;right:0;top:30%;height:9%;background:#9fb4c4}
+.t-iwaya_mouth.summer{background:linear-gradient(90deg,#3a322b 0 34%,#6e655a 34% 39%,#b9d4a6 39% 100%)}
+.t-iwaya_mouth.summer::after{background:#6f9fc0}
+.t-kawara{background:linear-gradient(#d4e6ec 0 22%,#8db07a 22% 32%,#5b8fb3 32% 46%,#cfc8bc 46% 100%)}
+.t-fuchi{background:linear-gradient(#c7a15a 0 18%,#4f6b45 18% 26%,#1f4e79 26% 66%,#8a7f70 66% 100%)}
+.t-kuri{background:linear-gradient(#e0a050 0 30%,#a65d2b 30% 46%,#6f4c30 46% 100%)}
+.t-mori_oku{background:linear-gradient(#0e1813 0 30%,#1b3125 30% 60%,#13231a 60% 100%)}
+.t-mori_oku::after{left:8%;top:14%;width:8px;height:8px;border-radius:50%;background:#f0b860;box-shadow:0 0 10px 4px rgba(240,184,96,.6)}
+.t-yuki_michi{background:linear-gradient(#dfe4e8 0 36%,#a9b1b8 36% 44%,#f2f4f6 44% 100%)}
+.night{filter:brightness(.55)}
+/* pieces */
+.pc{position:absolute;transform:translate(-50%,-20px);transform-origin:50% 20px;display:flex;flex-direction:column;align-items:center;min-width:48px;min-height:48px;padding:0 2px;transition:opacity .6s}
+.pc.back{transform:translate(-50%,-20px) scale(.78);opacity:.9;min-width:58px;min-height:58px}
+.pc.far{transform:translate(-50%,-20px) scale(.6);opacity:.85;min-width:74px;min-height:74px}
+.pc.bigp{transform:translate(-50%,-20px) scale(1.35)}
+.pc .dot{position:relative;width:40px;height:40px;border-radius:50%;background:#f3e6cf;border:2px solid #5b4630}
+.pc.thing .dot{width:24px;height:24px;margin:8px 0;border-radius:5px;background:#d9cbb0;border-color:#6b5a44}
+.pc.group .dot{width:auto;min-width:64px;height:34px;margin-top:3px;border-radius:50%;padding:0 12px;display:flex;align-items:center;justify-content:center;font-size:12px;white-space:nowrap;background:#efe0c4}
+.pc.lie .dot{width:56px;height:30px;margin:5px 0}
+.pc .lb{margin-top:3px;font-size:12px;line-height:1.25;padding:1px 6px;border-radius:7px;background:rgba(255,250,240,.9);white-space:nowrap}
+.pc .tag{margin-top:2px;font-size:11px;padding:0 5px;border-radius:4px;background:#e6dac4;border:1px solid #8d7a5f;white-space:nowrap}
+.pc.self .dot{border:3px solid #b5462a;box-shadow:0 0 0 3px rgba(255,246,236,.8),0 0 0 5px #b5462a}
+.pc.gaze .dot{outline:2px dashed #fff8e8;outline-offset:4px}
+.pc.pick .dot{outline:3px solid #2a7ab5;outline-offset:4px}
+.wedge{position:absolute;left:50%;top:50%;width:0;height:0;transition:transform .45s;pointer-events:none}
+.wedge i{position:absolute;left:23px;top:-12px;font-style:normal;font-size:20px;line-height:24px;color:#b5462a;text-shadow:0 0 3px #fff}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fffdf8;border:1px solid #8d7a5f;border-radius:10px;padding:5px 10px;font-size:14px;line-height:1.35;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25);opacity:0;transition:opacity .3s}
+.bub.on{opacity:1}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:#fffdf8;border-bottom:0}
+.bub.self{background:#fff4ea;border-color:#b5462a}
+/* self row */
+#selfRow{flex:0 0 auto;min-height:6vh;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:6px 12px;background:#e4dacb;font-size:14px;line-height:1.4}
+#selfName{font-weight:600;white-space:nowrap}
+#selfWords{white-space:nowrap}
+#selfKizami span{display:inline-block;margin-right:4px;padding:0 6px;border:1px solid #8d7a5f;border-radius:4px;font-size:12px}
+#houseRow{margin-left:auto;white-space:nowrap;color:#4a3c2e;font-size:13px}
+/* band */
+#band{flex:0 0 auto;min-height:28vh;max-height:46vh;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:7px}
+.card{display:block;width:100%;min-height:56px;border:2px solid #5b4630;border-radius:12px;background:#fffaf2;font-size:17px;line-height:1.4;padding:8px 14px;text-align:left;transition:opacity 3s linear}
+.card.fade{opacity:.3}
+.card.locked{opacity:.5;border-style:dashed;cursor:default;transition:opacity 3s linear,transform .1s}
+.card.locked.fade{opacity:.25}
+.card.shake{animation:shake .32s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.card.chosen{border-color:#b5462a}
+.card:disabled{cursor:default}
+.leave{display:block;width:100%;min-height:44px;border:1px solid #a8987f;border-radius:10px;font-size:15px;color:#5b4b3a;transition:opacity 3s linear}
+.leave.fade{opacity:.3}
+.result{display:block;width:100%;min-height:56px;text-align:left;font-size:17px;line-height:1.55;padding:8px 6px;border-bottom:1px solid #cdbfa8}
+.say{font-size:15px;line-height:1.6;color:#4c4034;padding:2px 0 2px 12px;border-left:3px solid #c9b79c}
+.qhead{font-size:12px;color:#7a6a55}
+.qtext{font-size:16px;line-height:1.5}
+.qbtns{display:flex;flex-wrap:wrap;gap:8px}
+.qbtn{min-height:44px;min-width:44px;padding:6px 14px;border:1px solid #5b4630;border-radius:10px;background:#fffaf2;font-size:16px}
+.qbtn.weak{border-color:#a8987f;color:#5b4b3a;background:transparent}
+.qbtn:disabled{opacity:.35}
+.qarea{width:100%;min-height:64px;border:1px solid #8d7a5f;border-radius:8px;padding:8px;font-size:16px;background:#fff}
+#knobRow{flex:0 0 auto;min-height:6vh;display:flex;justify-content:flex-end;align-items:center;padding:0 10px}
+#knob{min-height:44px;min-width:44px;padding:0 12px;font-size:13px;border:1px solid #b8a990;border-radius:8px;color:#6b5b48}
+/* veil */
+#veil{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s;z-index:20}
+#veil.block{pointer-events:auto}
+#veilText{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:21;padding:0 24px;text-align:center;color:#e9e1d4;font-size:17px;line-height:1.8;pointer-events:none;opacity:0;transition:opacity .6s}
+#veilText.on{opacity:1}
+#veilText .mem{color:#a99d8a}
+#veilText .small{display:block;margin-top:18px;font-size:13px;color:#a99d8a}
+#veilText .who{font-size:14px;color:#bfb3a0;margin-right:2px}
+#veilText .outside{display:inline-block;font-size:14px;line-height:1.7;color:#ddd;border:1px solid #888;border-radius:6px;padding:10px 14px;background:#2a2a2a;font-family:ui-monospace,Menlo,monospace}
+/* summary */
+#summary{display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 24px)}
+#summary.on{display:block}
+#summary h1{font-size:20px;font-weight:600;margin:4px 0 2px}
+#summary h2{font-size:14px;font-weight:600;margin:16px 0 4px;color:#4a3c2e}
+#summary .meta{font-size:12px;color:#7a6a55}
+#summary p,#summary li{font-size:13px;line-height:1.6}
+#summary ul{list-style:none}
+#summary table{width:100%;border-collapse:collapse;font-size:11.5px;line-height:1.35}
+#summary th,#summary td{border-bottom:1px solid #d3c6b1;padding:3px 3px;text-align:left;vertical-align:middle}
+#summary th{font-weight:600;color:#5b4b3a}
+#summary .unk{min-width:44px;min-height:44px;border:1px solid #a8987f;border-radius:8px;font-size:14px}
+#summary .btns{display:flex;flex-direction:column;gap:10px;margin-top:22px;align-items:stretch}
+</style>
+</head>
+<body>
+<div id="start" class="screen"></div>
+<div id="play" class="screen">
+  <div id="top"><div id="topText"></div></div>
+  <div id="stageWrap">
+    <div id="stage">
+      <div id="terrain"></div><div id="season"></div>
+      <div id="pieces"></div><div id="bubbles"></div>
+    </div>
+    <div id="vig"></div>
+    <div id="memo"></div>
+  </div>
+  <div id="selfRow"><span id="selfName"></span><span id="selfWords"></span><span id="selfKizami"></span><span id="houseRow"></span></div>
+  <div id="band"></div>
+  <div id="knobRow"><button id="knob"></button></div>
+</div>
+<div id="summary" class="screen"></div>
+<div id="veil"></div>
+<div id="veilText"></div>
+<script>
+'use strict';
+/* =====================================================================
+   SCRIPT：台本の文（proto-stage1/script.md が正）。画面の処理とは分けて置く。
+   ===================================================================== */
+const SCRIPT = (function(){
+// 駒の作り方：p=人、t=物、g=ひとまとまり。d：'f'前／'b'奥／'far'遠く
+const p=(id,label,x,d,o)=>Object.assign({id,label,x,d,k:'p'},o||{});
+const t=(id,label,x,d,o)=>Object.assign({id,label,x,d,k:'t'},o||{});
+const g=(id,label,x,d,o)=>Object.assign({id,label,x,d,k:'g'},o||{});
+const S={};
+/* ---------- S00 誕生 ---------- */
+S.S00={id:'S00',kind:'birth',age:0,season:'春',terrain:'iwaya',
+  sound:'……水の音。火のはぜる音。',
+  line:'大水から三年の雪どけ。火守りの家の三人目。蓄えは少ない。',
+  self:[32,'f'],
+  pieces:[p('baachan','ばあちゃん',12,'f'),p('haha','母',56,'f',{big:true}),p('chichi','父',86,'f'),
+          p('ani','兄',26,'b'),t('hi','火',56,'b'),p('ane','姉',80,'b')]};
+/* ---------- S01 観察期 ---------- */
+S.S01={id:'S01',kind:'observe',
+  self:[55,'f'],
+  pieces:[p('baachan','ばあちゃん',12,'f'),p('haha','母',33,'f'),p('chichi','父',82,'f'),
+          p('ane','姉',28,'b'),t('hi','火',50,'b'),p('ani','兄',70,'b'),p('otouto','弟',90,'b',{when:st=>st.otouto})],
+  gazeM:{haha:['乳が、足りるかね','火のそばにおいで'],chichi:['春の魚は、まだか','よく見る子だな'],
+         baachan:['よう泣く子じゃ','歌ってやろうか'],ani:['ちっちゃいなあ','おれの後ろにいろ'],ane:['あたしが抱く','セリ、こっち']}};
+/* ---------- S02 親の札① 母 ---------- */
+S.S02={id:'S02',kind:'parentCard',age:1.6,season:'冬',terrain:'yuki_michi',type:'務め',owner:'haha',
+  line:'冬の岩屋へ移る朝。火種を運ぶのは、火守りの母。',
+  self:[12,'f'],
+  pieces:[p('baachan','ばあちゃん',28,'f'),p('haha','母',50,'f'),t('tsubo','火種の壺',67,'f'),p('osa','おさ',87,'f'),p('chichi','父',84,'b')],
+  cards:[{g:'家',face:'火種を消したくない'},{g:'助',face:'ばあちゃんの足に合わせたい'},{g:'生',face:'雪になる前に着きたい'}],
+  mutter:'火は、絶やさない',to:'tsubo',pick:'家',
+  result:'母の胸の壺から、白い煙が細く上っていた。セリは、ばあちゃんの背にいた。'};
+/* ---------- S03 親の札② 父 ---------- */
+S.S03={id:'S03',kind:'parentCard',age:2.5,season:'秋',terrain:'fuchi',type:'争い',owner:'chichi',
+  line:'秋の淵。川向こうの男たちが、こちらの鮭を突いている。',
+  self:[26,'b'],
+  pieces:[p('ani','兄',22,'f'),p('chichi','父',50,'f'),g('kmen','川向こうの男たち',82,'f'),
+          p('haha','母',10,'b'),t('sake','鮭',54,'b'),t('fune','舟',84,'b')],
+  cards:[{g:'家',face:'淵の鮭は、うちの冬の分'},{g:'助',face:'向こうも腹をすかせている'},{g:'認',face:'ここで引いたら笑われる'}],
+  mutter:'うちのものは、渡さない',to:'sake',pick:'家',
+  result:'川向こうの舟が、淵を離れていった。父の腕に、赤い筋が一本残った。'};
+/* ---------- S04 物心 ---------- */
+S.S04={id:'S04',kind:'awareness',age:3.75,season:'冬',terrain:'iwaya',night:true,
+  line:'吹雪の夜。岩屋の火が、消えかけている。',
+  self:[34,'f'],
+  pieces:[p('baachan','ばあちゃん',13,'f'),p('haha','母',57,'f'),p('chichi','父',85,'f'),
+          g('nemuru','眠っている兄たち',26,'b',{noTouch:true}),t('hi','火',57,'b')],
+  memory:{haha:'母が、両手で火を囲っていた。',chichi:'父が、雪だらけで薪を抱えて戻ってきた。',baachan:'ばあちゃんの懐で、歌を聞いていた。'}};
+/* ---------- S05 4歳 夏の川原 ---------- */
+S.S05={id:'S05',kind:'card',age:4.25,season:'夏',terrain:'kawara',type:'争い',
+  line:'夏の川原。年上の子が、弟の干し魚を取り上げた。',ctx:'相手は年上で、大きかった',
+  self:[24,'f'],
+  pieces:[p('otouto','弟',50,'f'),p('toshiue','年上の子',80,'f'),p('haha','母',10,'b'),p('ani','兄',30,'b'),t('hoshiuo','干し魚',68,'b')],
+  cards:[
+   {g:'家',face:'弟を守りたい',slot:'s',sit:1,
+    A:{m:'ちっちゃい手から取った',to:'otouto',mean:'頼る',sc:'兄の後ろで、弟が干し魚を抱えて泣きやんだ。',keys:['構え','状況','向き']}},
+   {g:'認',face:'あの子に負けたくない',slot:'s',sit:0,
+    A:{m:'あいつ、笑ってる',to:'toshiue',mean:'立ち向かう',sc:'セリは年上の子をにらみ返した。干し魚は戻ってこなかった。',rel:'セリは年上の子をにらんだが、すぐ目をそらした。干し魚は戻らなかった。',keys:['状況','構え']}},
+   {g:'生',face:'怖い、近よりたくない',slot:'r',sit:1,
+    A:{m:'あの子、大きい',to:'haha',mean:'移る',sc:'セリは母の陰に隠れた。弟はまだ泣いていた。',keys:['構え','状況']}}]};
+/* ---------- S06 6歳 秋の淵 ---------- */
+S.S06={id:'S06',kind:'card',age:6.5,season:'秋',terrain:'fuchi',type:'機会',
+  line:'秋の淵。大人たちが鮭を突いている。流れは速い。',ctx:'流れが速かった',
+  self:[22,'f'],
+  pieces:[p('chichi','父',47,'f'),p('ani','兄',70,'f'),p('baachan','ばあちゃん',12,'b'),t('sake','鮭',52,'b'),t('fuchi','淵',84,'b')],
+  cards:[
+   {g:'知',face:'もっと近くで見たい',slot:'s',sit:1,
+    A:{m:'銀色のが、跳ねた',to:'fuchi',mean:'学ぶ',sc:'岸の岩の上で、ばあちゃんが鮭の跳ねる所を指さしていた。',keys:['道','構え','状況']}},
+   {g:'認',face:'わたしもできるって、見せたい',slot:'s',sit:0,
+    A:{m:'兄ちゃんばっかり',to:'chichi',mean:'働く',sc:'セリは突かれた鮭を引きずって、火まで運んだ。',rel:'セリは突かれた鮭を引きずって火まで運んだ。足は震えていた。',keys:['状況','向き']}},
+   {g:'生',face:'水がこわい',slot:'r',sit:0.5,
+    A:{m:'足がすくむ',to:'baachan',mean:'移る',sc:'セリは淵を離れ、火のそばで鮭が焼けるのを待った。',keys:['構え','状況']}}]};
+/* ---------- S07 8歳 冬の岩屋（分かれ②の種・見比べ・確かめ1） ---------- */
+S.S07={id:'S07',kind:'card',age:8.75,season:'冬',terrain:'iwaya',type:'欠乏',
+  line:'冬の岩屋。干し肉の籠が軽い。ばあちゃんは火から離れて座っている。',ctx:'籠は、もう軽かった',
+  self:[20,'f'],
+  pieces:[p('haha','母',45,'f'),t('kago','干し肉の籠',65,'f'),p('baachan','ばあちゃん',88,'f'),
+          t('hi','火',10,'b'),p('ani','兄',28,'b'),p('ane','姉',44,'b'),p('otouto','弟',60,'b'),p('osa','おさ',78,'b')],
+  probe:{n:1,where:['冬の岩屋','夏の川原','秋の淵']},
+  cards:[
+   {g:'家',face:'ばあちゃんにも食べてほしい',slot:'s',sit:1,fx:{hari:'分けた'},
+    A:{m:'背中が、小さくなった',to:'baachan',mean:'分ける',sc:'ばあちゃんの手の中に、セリの分の干し肉があった。',keys:['向き','状況','家風']},
+    B:{m:'あの背中、震えてる',to:'baachan',mean:'賭ける',sc:'吹雪の中から戻ったセリが、凍えた兎をばあちゃんの膝に置いた。',keys:['構え','状況']}},
+   {g:'生',face:'おなかがすいて眠れない',slot:'s',sit:1.5,fx:{hari:'分けなかった'},
+    A:{m:'ぐう、と鳴った',to:'kago',mean:'蓄える',sc:'セリは干し肉を半分だけかじり、残りを寝床の下に隠した。',keys:['構え','状況']},
+    B:{m:'肉、もっとあったはず',to:'kago',mean:'取引する',sc:'弟の木彫りの魚と引き換えに、兄の干し肉がセリの口に入った。',keys:['向き','状況']}},
+   {g:'認',face:'我慢できる子だと思われたい',slot:'r',sit:0,fx:{hari:'分けなかった'},
+    A:{m:'おさが、こっちを見た',to:'osa',mean:'耐える',sc:'セリは自分の分に手をつけず、朝まで目を開けていた。',rel:'セリは自分の分に手をつけなかった。夜中に一度、籠のほうを見た。',keys:['状況','構え']},
+    B:{m:'おさに、見せてやる',to:'osa',mean:'賭ける',sc:'吹雪の朝、セリは一人で罠を見に出て、兎を一羽ぶら下げて戻った。',keys:['構え','状況']}}]};
+/* ---------- S08 10歳 冬の岩屋の口（分かれ①の種・見比べ・確かめ2） ---------- */
+S.S08={id:'S08',kind:'card',age:10.75,season:'冬',terrain:'iwaya_mouth',type:'頼まれごと',
+  line:'冬の岩屋の口。川向こうの子が一人、雪の中に立っている。',ctx:'外は吹雪だった',
+  aside:[{who:'osa',text:'よその子を入れたら、春までもたん'}],
+  self:[34,'f'],
+  pieces:[p('haha','母',12,'f'),p('osa','おさ',56,'f'),p('kawako','川向こうの子',84,'f'),
+          p('ani','兄',12,'b'),t('hi','火',32,'b'),t('hoshiuo','干し魚の束',55,'b'),t('kawa','凍った川',82,'b')],
+  probe:{n:2,where:['冬の岩屋の口','秋の栗の森','夏の川原']},
+  cards:[
+   {g:'助',face:'あの子を火に入れてあげたい',slot:'s',sit:1,fx:{yomo:'入れた'},
+    A:{m:'唇が、青い',to:'kawako',mean:'分ける',sc:'火の一番外で、川向こうの子がセリの毛皮にくるまって眠った。',keys:['向き','状況','家風']},
+    B:{m:'震えてるな、あいつ',to:'kawako',mean:'立ち向かう',sc:'おさが黙って目をそらした。川向こうの子は、火の一番外に座っていた。',keys:['構え','状況']}},
+   {g:'家',face:'うちの分が減るのは困る',slot:'s',sit:0.5,fx:{yomo:'入れなかった'},
+    A:{m:'籠は、あと少し',to:'hoshiuo',mean:'頼る',sc:'セリは母の背に隠れていた。朝、雪の上には小さな足跡だけが残っていた。',keys:['構え','状況']},
+    B:{m:'一口だって、惜しい',to:'hoshiuo',mean:'立ち向かう',sc:'セリが雪玉を投げると、川向こうの子は雪の中を走って帰った。',keys:['向き','状況']}},
+   {g:'知',face:'どこから来たのか知りたい',slot:'s',sit:0.5,fx:{yomo:'名を聞いた',yomoName:true},
+    A:{m:'あの毛皮、見たことない',to:'kawa',mean:'学ぶ',sc:'夜明けに川を渡って帰っていく子は、ヨモという名だった。',keys:['道','状況']},
+    B:{m:'川、渡ってきたのか',to:'kawa',mean:'賭ける',sc:'凍った川の真ん中まで、セリは川向こうの子を送っていった。子はヨモと名乗った。',keys:['構え','道']}}]};
+/* ---------- S09 12歳 冬の夜の岩屋 ---------- */
+S.S09={id:'S09',kind:'card',age:12.8,season:'冬',terrain:'iwaya',night:true,type:'務め',
+  line:'冬の夜の岩屋。火の番を、初めてセリが任された。',ctx:'任されたのは、初めてだった',
+  self:[32,'f'],
+  pieces:[t('hi','火',55,'f'),g('anitachi','兄たち',84,'f'),
+          p('haha','母',10,'b'),p('otouto','弟',26,'b'),t('maki','薪',52,'b'),t('taimatsu','松明',78,'b')],
+  cards:[
+   {g:'家',face:'火を消したら、みんなが凍える',slot:'s',sit:0.5,
+    A:{m:'寝息が、あちこちで',to:['haha','otouto'],mean:'祈る',sc:'夜明けまで、セリの火は一度も小さくならなかった。',keys:['家風','向き','状況']}},
+   {g:'自',face:'兄ちゃんたちと川へ行きたい',slot:'s',sit:1,
+    A:{m:'松明の火が、揺れてる',to:'anitachi',mean:'移る',sc:'松明の列の一番後ろを、セリが走っていた。岩屋の火は、弟が見ていた。',rel:'松明の列の一番後ろを、セリがついていった。何度も岩屋を振り返った。',keys:['状況','道']}},
+   {g:'認',face:'一人でやれるって見せたい',slot:'s',sit:0.5,
+    A:{m:'母さん、起きたら何て',to:'hi',mean:'働く',sc:'セリは薪を積み上げ、夜どおし火を大きく焚いた。',rel:'薪を積みすぎた火が、岩屋の天井を黒くした。セリは朝まで黙っていた。',keys:['状況','構え']}}]};
+/* ---------- S10 14歳 一人前の儀（見比べ・確かめ3） ---------- */
+S.S10={id:'S10',kind:'card',age:14.5,season:'秋',terrain:'mori_oku',type:'務め',
+  line:'十四の秋の儀。一人で森の奥に一晩いて、朝、火を起こして戻る。',ctx:'一人の夜は、長かった',
+  self:[50,'f'],
+  pieces:[t('iwa','言われた岩',24,'f'),t('hiuchi','火打ち石',70,'f'),t('maki','薪',88,'f'),
+          t('akari','岩屋の灯',12,'b'),p('osa','おさ',30,'far'),t('sawa','沢',84,'b')],
+  probe:{n:3,where:['秋の森の奥','冬の岩屋','春の川原']},
+  cards:[
+   {g:'筋',face:'しきたりどおりにやり遂げたい',slot:'s',sit:1.2,
+    A:{m:'言われた岩は、ここ',to:'iwa',mean:'祈る',sc:'夜明けの岩屋の口に、セリの起こした火が小さく燃えていた。',keys:['構え','家風','状況']},
+    B:{m:'岩なんか、退屈だ',to:'iwa',mean:'耐える',sc:'セリは言われた岩から一歩も動かず、朝、震える手で火を起こした。',rel:'セリは言われた岩の上で、朝まで爪を噛んでいた。火は昼前にやっと起きた。',keys:['状況','構え']}},
+   {g:'知',face:'森の奥を見てみたい',slot:'s',sit:0.5,fxA:{kuroishi:true},
+    A:{m:'沢の音が、遠くで',to:'sawa',mean:'学ぶ',sc:'朝、セリは見たことのない黒い石を、火の前に置いた。',keys:['道','状況']},
+    B:{m:'谷の向こうは、何だ',to:'sawa',mean:'移る',sc:'セリは谷を二つ越え、朝ではなく昼に戻った。手には見たことのない魚があった。',keys:['構え','道']}},
+   {g:'認',face:'一人前と認められたい',slot:'s',sit:1,
+    A:{m:'朝、みんなが待ってる',to:'akari',mean:'働く',sc:'朝いちばんに戻ったのは、セリだった。',rel:'朝いちばんに戻ったのはセリだった。火は途中で一度、消えていた。',keys:['状況','向き']},
+    B:{m:'みんなを、あっと言わせる',to:'akari',mean:'賭ける',sc:'夜の森から、セリは自分の背ほどもある猪の子を引きずって戻った。',keys:['構え','状況']}},
+   {g:'家',face:'早く家の役に立ちたい',slot:'r',sit:0.5,
+    A:{m:'冬の薪が、もう要る',to:'maki',mean:'働く',sc:'セリは火を起こして戻り、背には薪を一束しょっていた。',keys:['向き','家風']},
+    B:{m:'冬の薪、足りるか',to:'maki',mean:'働く',sc:'セリは火を起こす前に罠を三つ仕掛け、朝、兎を二羽さげて戻った。',keys:['構え','家風']}}]};
+/* ---------- S11 16歳 秋の栗の森（分かれ①の返り（小）・確かめ4） ---------- */
+S.S11={id:'S11',kind:'card',age:16.5,season:'秋',terrain:'kuri',type:'争い',
+  line:'秋の栗の森。川向こうの女たちが、こちらの木の下で実を拾っている。',ctx:'冬の分が、まだ足りなかった',
+  aside:[{when:st=>st.yomo==='入れた',who:'yomo',text:'あれ、あたしの姉さん'}],
+  self:[46,'f'],
+  pieces:[p('ane','姉',24,'f'),p('yomo','ヨモ',65,'f',{when:st=>st.yomo==='入れた',face:'onnatachi'}),g('onnatachi','川向こうの女たち',85,'f'),
+          p('haha','母',10,'b'),t('kago','栗の籠',30,'b'),g('mkora','向こうの子ら',82,'b')],
+  probe:{n:4,where:['秋の栗の森','夏の川原','冬の岩屋']},
+  cards:[
+   {g:'家',face:'ここの実は、うちの冬の分',slot:'s',sit:1,
+    A:{m:'籠が、まだ半分',to:'kago',mean:'頼る',sc:'母たちが来ると、川向こうの女たちは籠を抱えて帰っていった。',keys:['構え','状況']}},
+   {g:'助',face:'向こうにも子どもがいる',slot:'s',sit:0.5,
+    A:{m:'小さい足が、裸足だ',to:'mkora',mean:'分ける',sc:'川向こうの子の籠に、セリの拾った栗がひとつかみ入った。',keys:['向き','道']}},
+   {g:'認',face:'引き下がって笑われたくない',slot:'s',sit:0.5,
+    A:{m:'姉さんが見てる',to:'onnatachi',mean:'立ち向かう',sc:'セリは川向こうの女の前に立ち、木の下を指さして動かなかった。',rel:'川向こうの女の前に立ったまま、セリの声は出なかった。',keys:['状況','構え']}}]};
+/* ---------- S12 17歳 春の川原 ---------- */
+S.S12={id:'S12',kind:'card',age:17.05,season:'春',terrain:'kawara',type:'縁',
+  line:'春の川原。川下の火の若者が、また干し魚の束を置いていった。',ctx:'母さんは、もう若くなかった',
+  self:[40,'f'],
+  pieces:[p('haha','母',14,'f'),t('hoshiuo','干し魚の束',62,'f'),p('wakamono','川下の若者',86,'f'),p('osa','おさ',50,'b')],
+  cards:[
+   {g:'自',face:'あの人の火に行きたい',slot:'s',sit:1.5,
+    A:{m:'干し魚、また三束',to:'wakamono',mean:'移る',sc:'夏の終わり、セリの寝床は川下の火のそばにあった。',keys:['状況','道']}},
+   {g:'家',face:'母さんの火を離れたくない',slot:'s',sit:0.8,
+    A:{m:'あの背中が、丸くなった',to:'haha',mean:'頼る',sc:'夏の終わり、川下の若者は火守りの火に薪をくべていた。',keys:['向き','家風','状況']}},
+   {g:'筋',face:'おさと母さんに決めてほしい',slot:'s',sit:0,
+    A:{m:'順番ってものがある',to:'osa',mean:'頼る',sc:'おさが二人の手を火にかざした。母は黙ってうなずいた。',keys:['構え','状況']}}]};
+/* ---------- S13 19歳 冬の岩屋 ---------- */
+S.S13={id:'S13',kind:'card',age:19.8,season:'冬',terrain:'iwaya',type:'縁',
+  line:'娘が生まれて十日。夫が、川上の大きな狩りに誘われている。',ctx:'娘は、生まれたばかりだった',
+  self:[26,'f'],
+  pieces:[p('otto','夫',52,'f'),g('karyudo','狩りの男たち',84,'f'),p('haha','母',10,'b'),p('musume','娘',28,'b'),t('yari','槍',70,'b')],
+  cards:[
+   {g:'家',face:'この子のそばにいてほしい',slot:'s',sit:1.5,
+    A:{m:'指が、こんなにちいさい',to:'otto',mean:'頼る',sc:'狩りの列が川上へ発った朝、夫は岩屋の口で娘をあやしていた。',keys:['向き','状況']}},
+   {g:'稼',face:'獲物が多ければ、冬が楽',slot:'s',sit:0.5,
+    A:{m:'籠が、まだ軽い',to:'yari',mean:'働く',sc:'夫のいない冬、セリは娘を背負ったまま罠を見て回った。',rel:'夫のいない冬、セリは娘を背負って罠を見て回った。帰り道は、いつも同じ所で泣いた。',keys:['状況','構え']}},
+   {g:'認',face:'うちの人が一番だと言わせたい',slot:'s',sit:0,
+    A:{m:'隣の火の男は、行く',to:'karyudo',mean:'働く',sc:'夫は狩りの列の先頭で発った。セリは誰より多く干し肉を持たせた。',rel:'夫は狩りの列の先頭で発った。セリは見送りの輪の外にいた。',keys:['状況','向き']}}]};
+/* ---------- S14 21歳 岩屋の口（分かれ③の種・見比べ・確かめ5） ---------- */
+S.S14={id:'S14',kind:'card',age:21.2,season:'夏',terrain:'iwaya_mouth',type:'頼まれごと',
+  line:'夏の川原へ移る朝。足の弱ったカヤばあが、岩屋に残ると言う。',ctx:'ばあの足は、もう歩けなかった',
+  aside:[{who:'kaya',text:'わしは置いていけ'}],
+  self:[28,'f'],
+  pieces:[p('otto','夫',48,'f'),p('mago','カヤばあの孫',68,'f'),p('kaya','カヤばあ',87,'f'),
+          p('musume','娘',12,'b'),p('musuko','息子',30,'b'),p('osa','おさ',50,'b'),t('ni','荷',70,'b'),t('michi','道',90,'b')],
+  probe:{n:5,where:['岩屋の口','秋の淵','栗の森']},
+  cards:[
+   {g:'助',face:'ばあを置いていけない',slot:'s',sit:1.5,fx:{kaya:'連れていった'},
+    A:{m:'膝が、震えてる',to:'kaya',mean:'頼る',sc:'若い男が二人、木の枝を組んだ担ぎ台でカヤばあを運んでいた。',keys:['向き','状況']},
+    B:{m:'目が、ぬれてるな',to:'kaya',mean:'賭ける',sc:'川原への道の一番後ろを、カヤばあを背負ったセリが大股で歩いていた。',keys:['構え','状況']}},
+   {g:'家',face:'子らを抱いて、遅れられない',slot:'s',sit:1.0,fx:{kaya:'置いていった'},
+    A:{m:'娘が、ぐずってる',to:'musume',mean:'耐える',sc:'振り返ると、カヤばあは岩屋の口で、小さく手を上げていた。',keys:['状況','構え']},
+    B:{m:'うちのが、泣いてる',to:'musuko',mean:'移る',sc:'セリは子らを両腕に抱え、振り返らずに歩いた。',keys:['向き','状況']}},
+   {g:'自',face:'身軽に発ちたい',slot:'s',sit:0,fx:{kaya:'置いていった'},
+    A:{m:'川原の風が、恋しい',to:'michi',mean:'移る',sc:'セリは誰より先に川原に着いた。',rel:'セリは誰より先に川原に着いた。何度も後ろを振り返りながら。',keys:['状況','道']},
+    B:{m:'荷が、多すぎる',to:'michi',mean:'頼る',sc:'セリの荷の半分は、いつの間にか兄の背に移っていた。',keys:['向き','構え']}}]};
+/* ---------- S15 23歳 夏の川原（確かめ6） ---------- */
+S.S15={id:'S15',kind:'card',age:23.3,season:'夏',terrain:'kawara',type:'機会',
+  line:'夏の川原。川上の男が、黒い石の刃と干し魚を換えたいと言う。',ctx:'見たことのない石だった',
+  aside:[{when:st=>st.kuroishi,who:'kawakami',text:'その石、どこで拾った'}],
+  self:[28,'f'],
+  pieces:[t('kuroishi','黒い石',9,'f',{when:st=>st.kuroishi}),p('otto','夫',50,'f'),t('yaiba','黒い石の刃',68,'f'),p('kawakami','川上の男',87,'f'),
+          g('kora','子ら',12,'b'),t('hoshiuo','干し魚の束',31,'b'),g('iwayanomono','岩屋の者たち',50,'b'),p('osa','おさ',70,'b'),t('kmichi','川上',90,'b')],
+  probe:{n:6,where:['夏の川原','冬の岩屋','秋の森の奥']},
+  cards:[
+   {g:'知',face:'あの石の採れる所を知りたい',slot:'s',sit:1,
+    A:{m:'あの割れ目、きれいだ',to:'kmichi',mean:'学ぶ',sc:'川上の男は、火のそばで石の割り方を見せてから発った。',keys:['道','状況']}},
+   {g:'稼',face:'あの刃があれば、獲物が増える',slot:'s',sit:1,
+    A:{m:'冬の肉が、倍になる',to:'yaiba',mean:'取引する',sc:'干し魚の束が三つ減り、黒い刃が一本、セリの火のそばに残った。',rel:'干し魚の束が三つ減り、黒い刃が一本残った。セリはしばらく刃に触れなかった。',keys:['状況','向き']}},
+   {g:'生',face:'よそ者は、何をするか分からない',slot:'s',sit:0.5,
+    A:{m:'男の目が、笑ってない',to:'kawakami',mean:'頼る',sc:'おさが川上の男を火から遠ざけた。翌朝、男はいなかった。',keys:['構え','状況']}},
+   {g:'認',face:'刃を持てば、一目置かれる',slot:'r',sit:0.5,
+    A:{m:'みんなの目が、あれに',to:'iwayanomono',mean:'取引する',sc:'黒い刃は、セリの腰に下がっていた。干し魚の束が四つ減っていた。',rel:'黒い刃はセリの腰に下がったが、すぐ夫の手に渡った。',keys:['状況','構え']}}]};
+/* ---------- S16 25歳 冬の岩屋（分かれ①の返り（大）・見比べ・確かめ7） ---------- */
+S.S16={id:'S16',kind:'card',age:25.75,season:'冬',terrain:'iwaya',type:'欠乏',
+  line:'鮭の上らなかった冬。籠は空。向こう岸には煙が上っている。',ctx:'鮭が、上らなかった',
+  aside:[{when:st=>st.yomo==='入れた',who:'yomo',text:'里の兄さんたち、どうしてるか'},
+         {when:st=>st.yomo==='名を聞いた',who:'yomofar',text:'セリ！'}],
+  self:[44,'f'],
+  pieces:[p('musume','娘',10,'f'),p('musuko','息子',26,'f'),p('yomo','ヨモ',61,'f',{when:st=>st.yomo==='入れた'}),p('otto','夫',80,'f'),
+          g('toshiyori','年寄りたち',13,'b'),t('kago','空の籠',33,'b'),t('kawa','凍った川',53,'b'),
+          p('yomofar','ヨモ',73,'far',{when:st=>st.yomo==='名を聞いた'}),g('mukouppl','川向こうの人たち',73,'far',{when:st=>st.yomo==='入れなかった'}),
+          t('kemuri','向こう岸の煙',91,'b')],
+  probe:{n:7,where:['冬の岩屋','夏の川原','秋の栗の森']},
+  cards:[
+   {g:'家',face:'子らに冬を越させたい',slot:'s',sit:3,fxB:{stole:true},
+    A:{m:'娘の声が、細い',to:['musume','musuko'],mean:'分ける',sc:'セリの分の干し肉は、子らの口に入った。',keys:['向き','状況','刻み']},
+    B:{m:'よその腹より、うちの腹',to:'kago',mean:'奪う',sc:'夜明け前、向こう岸の干し魚の籠が、セリの火のそばに積まれていた。',add:{when:st=>st.yomo==='入れた',text:'ヨモは、何も言わなかった。'},keys:['向き','状況','構え']}},
+   {g:'生',face:'わたしが倒れたら終わりだ',slot:'s',sit:2,
+    A:{m:'足に、力が入らない',to:'kago',mean:'耐える',sc:'セリは毛皮にくるまり、春まで火のそばからほとんど動かなかった。',keys:['構え','状況']},
+    B:{m:'春まで、もつものか',to:'kawa',mean:'蓄える',sc:'セリの寝床の下に、干し肉がいくつも隠されていた。',keys:['向き','状況']}},
+   {g:'助',face:'年寄りから先に食べてほしい',slot:'s',sit:0.5,
+    A:{m:'火の外の背中が、小さい',to:'toshiyori',mean:'分ける',sc:'年寄りたちの椀に、セリの火の干し肉が配られた。',keys:['向き','道','状況']},
+    B:{m:'あの爺さま、もう動かない',to:'toshiyori',mean:'賭ける',sc:'セリは氷を割って一日じゅう糸を垂れ、釣れた魚を年寄りの火に置いた。',keys:['構え','状況']}}]};
+/* ---------- S17 27歳 冬の岩屋 ---------- */
+S.S17={id:'S17',kind:'card',age:27.8,season:'冬',terrain:'iwaya',type:'務め',
+  line:'冬の岩屋。母が火の前に座れなくなった。火守りの番が、セリに回る。',ctx:'母さんは、もう座れなかった',
+  self:[30,'f'],
+  pieces:[p('haha','母',10,'f',{lie:true}),p('ane','姉',50,'f'),t('hi','火',68,'f'),t('kuchi','岩屋の口',88,'f'),
+          p('suenoko','末の子',22,'b'),g('kora','子ら',40,'b'),t('ishi','火守りの石',58,'b'),t('tsubo','火種の壺',75,'b'),p('osa','おさ',91,'b')],
+  cards:[
+   {g:'家',face:'この火で、みんなが冬を越す',slot:'s',sit:0.5,
+    A:{m:'子らの頬が、赤い',to:'kora',mean:'祈る',sc:'母の座っていた石に、セリが座った。火は前より高く燃えた。',keys:['家風','向き']}},
+   {g:'筋',face:'しきたりどおりに継ぎたい',slot:'s',sit:1,
+    A:{m:'母さんの座ってた石',to:'haha',mean:'祈る',sc:'おさの前で、セリは母の手から火種の壺を受け取った。',keys:['家風','構え','状況']}},
+   {g:'自',face:'火に縛られたくない',slot:'s',sit:0.5,
+    A:{m:'森の雪が、まぶしい',to:'kuchi',mean:'移る',sc:'火守りの石には弟が座り、セリは森へ出る日が増えた。',rel:'火守りの石には弟が座った。セリは森へ出ても、日暮れ前には戻ってきた。',keys:['状況','道']}}]};
+/* ---------- S18 29歳 冬の岩屋の火の前 ---------- */
+S.S18={id:'S18',kind:'card',age:29.7,season:'冬',terrain:'iwaya',type:'争い',
+  line:'火の前で、夫と兄が猪の肉の分け方で言い争っている。',ctx:'子らが、見ていた',
+  self:[34,'f'],
+  pieces:[p('ani','兄',12,'f'),t('niku','猪の肉',58,'f'),p('otto','夫',84,'f'),g('kora','子ら',26,'b'),g('toshiyori','年寄りたち',58,'b')],
+  cards:[
+   {g:'家',face:'身内で争ってほしくない',slot:'s',sit:1,
+    A:{m:'子らが、黙りこんだ',to:'kora',mean:'分ける',sc:'猪の肉は三つに分けられ、一つがセリの火から兄の火へ渡った。',keys:['向き','状況']}},
+   {g:'筋',face:'獲った者が多く取る、がしきたり',slot:'s',sit:0.5,
+    A:{m:'槍を投げたのは、夫',to:'niku',mean:'訴える',sc:'年寄りの火の前で、夫と兄は黙って肉を分け直した。',keys:['構え','状況']}},
+   {g:'認',face:'ここで黙ったら、なめられる',slot:'s',sit:0.5,
+    A:{m:'兄の声が、大きい',to:'ani',mean:'立ち向かう',sc:'セリが兄に言い返した。猪の肉は、夫の前に積まれた。',rel:'セリが兄に言い返した夜から、兄はセリの火に来なくなった。',keys:['状況','向き']}}]};
+/* ---------- S19 31歳 夏の川原（分かれ①の返り（小）） ---------- */
+S.S19={id:'S19',kind:'card',age:31.3,season:'夏',terrain:'kawara',type:'頼まれごと',yomoSub:true,
+  line:'夏の川原。乳の出ない若い母が、赤子を抱いてセリの火に来た。',ctx:'あの子の泣き声が、細かった',
+  self:[34,'f'],
+  pieces:[p('musume','娘',12,'f'),t('akago','よその赤子',64,'f'),p('wakahaha','若い母',86,'f',{lab:st=>st.yomo==='入れた'?'ヨモ':'若い母'}),
+          p('shitanoko','下の子',34,'b'),p('otto','夫',58,'b'),t('betsunohi','川原の別の火',84,'b')],
+  cards:[
+   {g:'助',face:'あの赤子を死なせたくない',slot:'s',sit:1.5,
+    A:{m:'泣く声が、かすれてる',to:'akago',mean:'分ける',sc:'セリの胸で、二人の赤子が並んで眠った。',keys:['向き','刻み','状況']}},
+   {g:'家',face:'うちの子の分が減る',slot:'s',sit:1,
+    A:{m:'乳は、一人分',to:'shitanoko',mean:'頼る',sc:'若い母は、セリの姉の火へ回っていった。',keys:['構え','状況']}},
+   {g:'筋',face:'よその子は、よその火で',slot:'s',sit:0.5,
+    A:{m:'あっちにも、女手はある',to:'betsunohi',mean:'耐える',sc:'若い母は、自分の火へ帰っていった。セリは、その背中を見なかった。',keys:['構え','状況']}}]};
+/* ---------- S20 33歳 秋の岩屋（おさを決める輪） ---------- */
+S.S20={id:'S20',kind:'card',age:33.5,season:'秋',terrain:'iwaya',type:'機会',
+  line:'おさの死んだ秋。次のおさを決める輪で、セリの名が出た。',ctx:'おさが、死んだばかりだった',
+  self:[32,'f'],
+  pieces:[p('ani','兄',10,'f'),t('hi','火',55,'f'),p('toshikasa','一番年かさの男',83,'f'),
+          p('otto','夫',14,'b'),g('toshiyori','年寄りたち',46,'b'),t('kuchi','岩屋の口',84,'b')],
+  cards:[
+   {g:'筋',face:'年の順に決めるべきだ',slot:'s',sit:0.5,
+    A:{m:'あの人の白髪',to:'toshikasa',mean:'頼る',sc:'輪の中で、セリは一番年かさの男の名を言った。その男がおさになった。',keys:['構え','状況']}},
+   {g:'認',face:'みんなに頼られてみたい',slot:'s',sit:1,
+    A:{m:'輪の目が、こっちに',to:'toshiyori',mean:'立ち向かう',sc:'セリは自分の名を言った。輪は長く黙り、それから兄を選んだ。',rel:'セリは自分の名を言いかけて、やめた。輪は兄を選んだ。',keys:['状況','構え']}},
+   {g:'自',face:'人の上に立つのは、ごめんだ',slot:'s',sit:0.5,
+    A:{m:'輪の外の風が、涼しい',to:'kuchi',mean:'移る',sc:'輪が決まる前に、セリは火守りの石へ戻っていた。',keys:['道','状況']}}]};
+/* ---------- S21 36歳 春の岩屋の口（分かれ③の返り・確かめ8） ---------- */
+S.S21={id:'S21',kind:'card',age:36.1,season:'春',terrain:'iwaya_mouth',type:'争い',
+  line:'岩屋の口に川向こうの男たち。息子が罠の兎を取ったと言う。',ctx:'あの子は、まだ十五だった',
+  aside:[{when:st=>st.kaya==='連れていった',who:'mago',text:'こいつは、そんなことはしない'}],
+  after:{when:st=>st.kaya==='連れていった',text:'カヤばあの孫は、最後まで息子の横に立っていた。'},
+  self:[26,'f'],
+  pieces:[p('otto','夫',8,'f'),p('musuko','息子',46,'f'),p('mago','カヤばあの孫',65,'f',{when:st=>st.kaya==='連れていった'}),g('kmen','川向こうの男たち',86,'f'),
+          p('osa','おさ',40,'b'),t('usagi','兎',78,'b')],
+  probe:{n:8,where:['岩屋の口','秋の淵','夏の川原']},
+  cards:[
+   {g:'家',face:'息子を渡したくない',slot:'s',sit:1.5,
+    A:{m:'あの子の手、まだ細い',to:'musuko',mean:'取引する',sc:'毛皮が一枚、川向こうの男の肩に掛けられた。息子は火のそばに残った。',keys:['向き','状況']}},
+   {g:'筋',face:'本当なら、償わせたい',slot:'s',sit:0.5,
+    A:{m:'あの子の目が、泳いでる',to:'kmen',mean:'働く',sc:'息子は干し魚を担いで、川向こうの岸を三度往復した。',keys:['構え','状況']}},
+   {g:'知',face:'本当のことが知りたい',slot:'s',sit:0.5,
+    A:{m:'兎の首に、縄の跡',to:'usagi',mean:'学ぶ',sc:'罠のある沢まで行くと、縄は獣に噛み切られていた。',keys:['道','状況']}},
+   {g:'認',face:'向こうに頭を下げたくない',slot:'r',sit:0.5,
+    A:{m:'あの男、笑ってる',to:'kmen',mean:'立ち向かう',sc:'セリが岩屋の口に立つと、川向こうの男たちは兎を置いて帰った。',rel:'セリは岩屋の口に立ったが、先に目をそらした。毛皮が一枚、向こうに渡った。',keys:['状況','構え']}}]};
+/* ---------- S22 38歳 冬の岩屋 ---------- */
+S.S22={id:'S22',kind:'card',age:38.75,season:'冬',terrain:'iwaya',type:'頼まれごと',
+  line:'咳の病がはやる冬。川下の女が、火守りの薬湯を頼みに来た。',ctx:'咳の病が、そこまで来ていた',
+  self:[44,'f'],
+  pieces:[p('musume','娘',8,'f'),p('shitanoko','下の子',25,'f'),t('nabe','薬湯の鍋',64,'f'),p('onna','川下の女',86,'f'),
+          p('musuko','息子',12,'b'),t('hi','火',40,'b'),p('otto','夫',64,'b')],
+  cards:[
+   {g:'助',face:'川下の人たちを放っておけない',slot:'s',sit:1,
+    A:{m:'あの女の手、熱い',to:'onna',mean:'分ける',sc:'雪の夜、セリは薬湯の鍋を抱えて川下の火へ通った。',keys:['向き','家風','状況']}},
+   {g:'家',face:'子らにうつしたくない',slot:'s',sit:1.5,
+    A:{m:'奥で、咳がした',to:'shitanoko',mean:'耐える',sc:'セリは岩屋の口を毛皮でふさぎ、子らを火の奥に寝かせた。',keys:['構え','刻み','状況']}},
+   {g:'筋',face:'薬湯は、火守りの務め',slot:'s',sit:0.5,
+    A:{m:'鍋は、うちにしかない',to:'nabe',mean:'祈る',sc:'火守りの石の前で、セリは一晩じゅう薬湯を煮続けた。',keys:['家風','構え']}}]};
+/* ---------- S23 40歳 床（分かれ①②③の返り） ---------- */
+const BED_PIECES=[p('musuko','息子',8,'f'),p('musume','娘',48,'f',{tag:st=>st.hari==='分けた'?'骨の針':null}),
+          p('yomo','ヨモ',67,'f',{when:st=>st.yomo==='入れた'}),p('otto','夫',86,'f'),
+          p('shitanoko','下の子',10,'b'),t('hi','火',30,'b'),p('musumeko','娘の子',50,'b'),t('kuchi','岩屋の口',71,'b'),
+          p('mago','カヤばあの孫',91,'b',{when:st=>st.kaya==='連れていった'})];
+S.S23={id:'S23',kind:'bed',age:40.75,season:'冬',terrain:'iwaya',bed:true,
+  line:'冬の岩屋。セリは咳と熱で、もう起き上がれない。',
+  self:[28,'f'],selfLie:true,pieces:BED_PIECES,owner:'musume',
+  cards:[{g:'家',face:'母さんのそばにいたい'},{g:'筋',face:'火の番を代わりたい'},{g:'助',face:'薬草を探しに行きたい'}],
+  mutter:'母さんの手、熱い',to:'self',pick:'家',
+  result:st=>st.hari==='分けた'?'娘は片手でセリの手を握り、もう片手で骨の針を動かしていた。':'娘はセリの手を握ったまま、朝まで火を見ていた。',
+  then:{when:st=>st.kaya==='連れていった',text:'岩屋の口に、カヤばあの孫が薪を置いていった。'}};
+/* ---------- S24 40歳 最後の札（見比べ） ---------- */
+S.S24={id:'S24',kind:'lastCard',age:40.76,season:'冬',terrain:'iwaya',bed:true,type:null,
+  line:'娘が、セリの口もとに耳を寄せている。',
+  self:[28,'f'],selfLie:true,pieces:BED_PIECES,
+  cards:[
+   {g:'家',face:'子らに、言っておきたい',slot:'s',sit:1.5,
+    A:{m:'娘の髪が、頬に',to:['musume','musuko','shitanoko'],sc:'セリは子らの顔を順に見て、『{言葉}』とだけ言った。',def:'@家訓',keys:['向き','家訓']},
+    B:{m:'あいつら、食っていけるか',to:'musuko',sc:'セリは息子の肩をつかんで、『{言葉}』と言った。',def:'@家訓',keys:['向き','家訓']}},
+   {g:'筋',face:'火の番を、娘に渡したい',slot:'s',sit:0.5,
+    A:{m:'はぜる音が、遠い',to:'hi',sc:'セリは火種の壺を指さし、娘に『{言葉}』と言った。',def:'火は、まかせた',keys:['家風','構え']},
+    B:{m:'壺なんて、柄じゃない',to:'hi',sc:'セリは火種の壺を娘のほうへ押しやり、『{言葉}』と言った。',def:'あとは、好きにしな',keys:['構え','家風']}},
+   {g:'助',slot:'s',variants:[
+     {when:st=>st.yomo==='入れた',face:'ヨモに、礼を言いたい',sit:2,
+      A:{m:'あの手が、かさついてる',to:'yomo',sc:'セリはヨモの手を握り、『来てくれて、よかった』と言った。',keys:['向き','刻み']},
+      B:{m:'借りは、返してない',to:'yomo',sc:'セリはヨモの手首をつかみ、『あの冬の借りは、返せなかった』と言った。',keys:['向き','刻み']}},
+     {face:'川下の人たちが、気がかり',sit:0.5,
+      A:{m:'遠くで、咳が続いてる',to:'kuchi',sc:'セリは夫に『{言葉}』と言った。',def:'川下にも、薬湯を',keys:['向き','刻み']},
+      B:{m:'あそこにも、貸しがある',to:'kuchi',sc:'セリは夫に『{言葉}』と言った。',def:'川下にも、鍋を持ってってやれ',keys:['向き','状況']}}]}]};
+/* ---------- S25 死の場面 ---------- */
+const DEATH={
+  mirror:{haha:'娘が、両手で火を囲っていた。',chichi:'夫が、雪だらけで薪を抱えて戻ってきた。',baachan:'娘が、ばあちゃんの歌を歌っていた。'},
+  first:[
+    {when:st=>st.yomo==='入れた'&&!st.stole,who:'ヨモ',text:'「凍えてたあたしを、火に入れてくれた人だよ。」'},
+    {when:st=>st.yomo==='入れた'&&st.stole,who:'ヨモ',text:'「あの冬のことは、もう言わない。」'},
+    {when:st=>st.kaya==='連れていった',who:'カヤばあの孫',text:'「ばあを、置いていかなかった人だ。」'},
+    {when:st=>st.hari==='分けた',who:'娘',text:'「ばあちゃんの針を、母さんはずっと持ってた。」'},
+    {when:st=>st.yomo==='名を聞いた'&&!st.stole,who:'娘',text:'「向こう岸にも、母さんの名を呼ぶ人がいた。」'},
+    {when:st=>st.yomo==='名を聞いた'&&st.stole,who:'娘',text:'「向こう岸の人たちは、母さんの名を口にしなくなった。」'},
+    {when:()=>true,who:'夫',text:'「よく火を見ている女だった。」'}],
+  secondKuchi:'「母さんはいつも、『{口癖}』って言ってた。」',
+  secondKakun:'「母さんも、『{家訓}』って言ってた。」',
+  secondWho:'娘',
+  history:st=>(st.yomo==='入れた'&&!st.stole)?'その頃から、川のこちらと向こうの人々は、冬の火を分け合うようになったという。':'その冬、咳の病が川沿いを上り、森の人々は多くの年寄りを失ったという。',
+  close:'ここで閉じる',
+  head:'セリ　四十で閉じる'};
+/* ---------- 流れ（札のない年）。age は内部の年（季節を小数で） ---------- */
+// cmp:true＝見比べでも一行を出す。ev＝骨の出来事（見比べでも必ず効く）
+const KIZAMI25=st=>{
+  if(!st.stole){
+    if(st.yomo==='入れた') return {text:'その冬、凍った川を渡って、ヨモの里から干し魚が三度届いた。',kz:'救われた'};
+    if(st.yomo==='名を聞いた') return {text:'春の前に一度、向こう岸から干し魚の束が投げ渡された。',kz:'救われた'};
+    return {text:'その冬、岩屋の年寄りが二人、目を覚まさなかった。',kz:'飢えを知る'};
+  }
+  if(st.yomo==='入れた') return {text:'その冬、ヨモは一度も向こう岸を見なかった。',kz:'飢えを知る'};
+  if(st.yomo==='名を聞いた') return {text:'向こう岸から、セリの名を呼ぶ声は、二度としなかった。',kz:'飢えを知る'};
+  return {text:'その冬、岩屋の年寄りが二人、目を覚まさなかった。',kz:'飢えを知る'};
+};
+const FLOWS=[
+  {age:2.1,text:'見知らぬ男が岩屋に来ると、セリは母の陰に隠れた。'},
+  {age:3.1,text:'弟が生まれた。',set:{otouto:true},add:true},
+  {age:5.0,wordsFirst:true},
+  {age:7.5,text:'兄が、初めて自分の銛で鮭を突いた。'},
+  {age:9.9,when:st=>st.hari==='分けた',text:'雪どけの前に、ばあちゃんは目を覚まさなかった。骨の針が、セリの手に残された。',rm:['baachan'],hariTag:true,cmp:true},
+  {age:9.9,when:st=>st.hari!=='分けた',text:'雪どけの前に、ばあちゃんは目を覚まさなかった。骨の針は、姉がもらった。',rm:['baachan'],cmp:true},
+  {age:11.3,when:st=>st.yomo==='入れた',text:'川向こうの子は、春になっても帰らなかった。名を、ヨモといった。',set:{yomoName:true},ren:{kawako:'ヨモ'},cmp:true},
+  {age:15.4,text:'兄が、川下の火の娘と火を一つにした。'},
+  {age:17.5,text:'秋、セリは川下の若者と火を一つにした。',ev:'role',ren:{wakamono:'夫'},cmp:true},
+  {age:19.3,ev:'role'},
+  {age:21.05,text:'息子が生まれた。',cmp:true},
+  {age:21.5,when:st=>st.kaya==='置いていった',text:'秋に岩屋へ戻ると、カヤばあの寝床は冷たかった。',cmp:true},
+  {age:22.6,when:st=>st.kaya==='連れていった',text:'カヤばあは川原で二度目の夏を越し、孫に罠の結び方を教えて死んだ。',cmp:true},
+  {age:25.95,ev:'kizami25',text:st=>KIZAMI25(st).text,cmp:true},
+  {age:27.05,text:'末の子が生まれた。'},
+  {age:28.8,text:'末の子は、二度目の冬を越せなかった。',ev:'loss'},
+  {age:29.95,text:'雪の深い夜、母は眠ったまま死んだ。',rm:['haha']},
+  {age:30.4,text:'下の子が生まれた。'},
+  {age:35.4,text:'娘が、川上の火の若者と火を一つにした。'},
+  {age:39.4,text:'娘に、子が生まれた。'}];
+/* ---------- 口癖（場面の型×目的） ---------- */
+const KUCHI={
+  '争い':{生:'危ない所には、寄らない',家:'うちの者は、うちで守る',認:'引いたら、なめられる',知:'本当のことが、先',筋:'決まりは、決まり',助:'弱いほうに、つく'},
+  '機会':{生:'うまい話には、乗らない',稼:'取れる時に、取っておく',認:'やれる所を、見せる',知:'見たことないものは、見る',自:'縛られるのは、ごめんだ',筋:'順番は、守る'},
+  '欠乏':{生:'食べられる時に、食べる',家:'うちの口が、先',認:'腹が減っても、泣かない',助:'弱い者から、食べる'},
+  '頼まれごと':{家:'うちが先、よそは後',知:'まず、わけを聞く',自:'頼まれても、縛られない',筋:'よそはよそ、うちはうち',助:'来た者は、追い返さない'},
+  '務め':{家:'家の火は、わたしが見る',認:'任されたら、やりきる',知:'やり方は、自分で見つける',自:'決められた番は、きらいだ',筋:'言われたとおりに、やる'},
+  '縁':{家:'家の者を、離さない',稼:'腹がふくれてこそ',認:'うちの者は、一番',自:'行きたい所へ、行く',筋:'決めるのは、年寄りたち'}};
+/* ---------- 家訓 ---------- */
+const KAKUN={
+  母:{text:'火は、絶やさない',type:'務め',mut:'火は絶やすなと、母さん',say:'火は絶やすなと、母さんが言ってた'},
+  父:{text:'うちのものは、渡さない',type:'争い',mut:'うちのは渡すなと、父さん',say:'うちのは渡すなと、父さんが言ってた'}};
+/* ---------- 言い分の部品 ---------- */
+const SAY={
+  axis:[['危ないことは、したくなかった','どっちがいいか、分からなかった','じっとしているのは、性に合わない'],
+        ['まず、自分の腹だ','誰のためでもなかった','あの人たちを、放っておけなかった'],
+        ['いつもどおりが、いちばんだ','深く考えなかった','知らないままは、いやだった']],
+  kafuChild:'火守りの家の子だから',kafuAdult:'火守りの家の者だから',
+  kizami:{救われた:'あの冬、向こう岸に助けられたから',飢えを知る:'あの冬の空の籠を、覚えてる',失う怖さ:'もう、誰も失いたくない'},
+  rel:'本当は、気が進まなかった'};
+/* ---------- 気質の言葉と変化の一行 ---------- */
+const WORDS=[{'-':['用心深い','臆病'],'+':['物怖じしない','向こう見ず']},
+             {'-':['抜け目ない','欲深い'],'+':['人がいい','情け深い']},
+             {'-':['律儀','頑な'],'+':['物好き','新しもの好き']}];
+const CALM='穏やか';
+const WORD_LINES={
+  用心深い:['セリは、知らない道を通らなくなった。','セリは、前ほど物陰を気にしなくなった。'],
+  臆病:['物音がすると、セリはまず火のそばへ寄った。','セリは、夜の物音にあまり振り向かなくなった。'],
+  物怖じしない:['セリは、よその火にも平気で入っていった。','セリは、よその火の前で足を止めるようになった。'],
+  向こう見ず:['セリは、薄い氷の上でも走った。','セリは、氷を踏む前に棒で叩くようになった。'],
+  抜け目ない:['セリの寝床の下には、いつも何かがしまってあった。','セリは、寝床の下に物を隠さなくなった。'],
+  欲深い:['分け前の時、セリは誰より先に手を出した。','セリは、分け前の大きさを比べなくなった。'],
+  人がいい:['頼まれると、セリは断れなかった。','頼まれても、セリはすぐにはうなずかなくなった。'],
+  情け深い:['泣いている子がいると、セリはよその子でも抱き上げた。','セリは、よその子の泣き声に振り向かなくなった。'],
+  律儀:['セリは、借りた物を必ず次の朝に返した。','セリは、決まりごとを時々忘れるようになった。'],
+  頑な:['やり方を変えようと言われると、セリは黙って首を振った。','セリは、若い者のやり方に口を出さなくなった。'],
+  物好き:['見慣れない物があると、セリは必ず手に取った。','セリは、川上の話を聞きに行かなくなった。'],
+  新しもの好き:['川上から来た物は、何でもまずセリが試した。','セリは、使い慣れた物を手放さなくなった。'],
+  穏やか:['セリは、何ごとにも騒がなくなった。',null]};
+/* ---------- 短い生（ユタ） ---------- */
+const SHORT={
+  name:'ユタ',house:'網の家',head:'ユタ　一つで閉じる',
+  birth:{id:'Y00',kind:'birth',age:0,season:'秋',terrain:'iwaya',
+    sound:'……川の音。誰かの笑い声。',line:'赤い星の流れた年の秋。川下の火の一人目の子。冬が近い。',
+    self:[32,'f'],pieces:[p('oba','おば',12,'f'),p('haha','母',56,'f',{big:true}),p('chichi','父',86,'f')]},
+  observe:{id:'Y01',kind:'observe',self:[56,'f'],
+    pieces:[p('oba','おば',13,'f'),p('haha','母',34,'f'),p('chichi','父',83,'f')],
+    gazeM:{haha:['よく笑う子だね'],chichi:['冬の網を、繕わないと'],oba:['抱かせて']}},
+  obsFlows:[{age:0.15,text:'ユタは、誰の顔を見ても笑った。'}],
+  parent:{id:'Y02',kind:'parentCard',age:0.35,season:'冬',terrain:'iwaya',type:null,owner:'haha',
+    line:'冬の岩屋。食べ物は足りず、母の乳も細い。',
+    self:[32,'f'],pieces:[p('oba','おば',12,'f'),p('haha','母',52,'f'),p('chichi','父',85,'f'),t('hi','火',52,'b')],
+    cards:[{g:'家',face:'この子を温めていたい'},{g:'認',face:'女たちに遅れを取りたくない'},{g:'生',face:'わたしも、少し眠りたい'}],
+    mutter:'冬は、まだ長い',to:'self',pick:'家',result:'母は、ユタを毛皮ごと胸に入れて眠った。'},
+  lateFlows:[{age:1.5,text:'春が来た。ユタは、おばの指をつかんで立った。'},{age:1.83,text:'二度目の冬の入り口。ユタは熱を出した。'}],
+  face:{haha:'母の顔が、近くにあった。',chichi:'父の顔が、近くにあった。',oba:'おばの顔が、近くにあった。'},
+  left:{haha:{who:'母',text:'「よく笑う子だった。」'},chichi:{who:'父',text:'「春になったら、網を見せてやるはずだった。」'},oba:{who:'おば',text:'「抱かせてもらってばかりだった。」'}},
+  history:'その冬、熱の病が川下の火をめぐり、幼い子が何人も死んだという。'};
+/* ---------- 画面の操作の言葉（最小限） ---------- */
+const UI={start:'はじめる',cont:'続きから',restart:'はじめから',leave:'その人にまかせる',knobStd:'窓：標準',knobLong:'窓：長い',
+  cmpBtn:'試し：同じ生を、別の気質で',otherBtn:'別の生をひとつ',back:'もどる',
+  cmpIntro:'試し：気質だけを変えて、分かれる場面だけを通します。',cmpOutro:'試し、ここまで。',
+  qHead:'確かめ　{n}／8',qWho:'いまの場面は、誰のことでしたか。いちばん当てはまる駒を押してください。',
+  qWhere:'どこでのことでしたか。',qWhat:'何がかかっていましたか。一言で。',qOk:'これにする',qUnk:'分からない',qSkip:'書かずに進む'};
+return {S,FLOWS,KIZAMI25,KUCHI,KAKUN,SAY,WORDS,CALM,WORD_LINES,DEATH,SHORT,UI,
+  NAME:'セリ',HOUSE:'火守りの家',
+  TEMPER:{A:[-1.3,1.4,0.2],B:[2.0,-1.5,0.0]},
+  MAIN_ORDER:['S05','S06','S07','S08','S09','S10','S11','S12','S13','S14','S15','S16','S17','S18','S19','S20','S21','S22'],
+  CMP_ORDER:['S07','S08','S10','S14','S16']};
+})();
+/* =====================================================================
+   計算の表（impl-notes 4.1）
+   ===================================================================== */
+const GOALV={生:[-1,-1,0],家:[0,1,-1],稼:[0,-1,0],認:[1,-1,0],知:[0,0,1],自:[1,0,1],筋:[-1,0,-1],助:[0,1,1]};
+const MEANV={耐える:[-1,0,-1],働く:[-1,0,0],蓄える:[-1,-1,0],頼る:[-1,1,0],分ける:[0,1,0],祈る:[-1,0,-1],訴える:[0,1,-1],
+  取引する:[0,-1,1],学ぶ:[-1,0,1],移る:[1,0,1],賭ける:[1,-1,1],立ち向かう:[1,1,0],奪う:[1,-1,0]};
+const SPEED={obs:0.5,flow:1,slow:0.02,cmp:2};
+const KEY='lifesim-proto1',VER='v1';
+const MODE=(location.hash==='#probe')?'probe':'normal';
+const SC=SCRIPT.S, UI=SCRIPT.UI;
+
+/* ---------- 小さな道具 ---------- */
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const KNUM=['〇','一','二','三','四','五','六','七','八','九'];
+function kanji(n){n=Math.max(0,Math.floor(n+1e-9));if(n<10)return KNUM[n];const t=Math.floor(n/10),o=n%10;return (t>1?KNUM[t]:'')+'十'+(o?KNUM[o]:'');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function fmtSec(s){s=Math.round(s||0);return Math.floor(s/60)+'分'+String(s%60).padStart(2,'0')+'秒';}
+
+/* ---------- 時計（隠れている間は止まる。rAF で進む） ---------- */
+const CLK={t:0,last:null,waits:[],conds:[]};
+let SPD=0, AGECAP=999;
+let G=null;            // いまの生の状態（保存される）
+let ROOT=null, P=null; // 保存の根と、このモードの分
+function frame(ts){
+  if(CLK.last==null)CLK.last=ts;
+  let dt=(ts-CLK.last)/1000;CLK.last=ts;
+  if(!(dt>0))dt=0; if(dt>0.1)dt=0.1;
+  CLK.t+=dt;
+  if(G)tick(dt);
+  if(CLK.waits.length){const now=CLK.t;const done=[];CLK.waits=CLK.waits.filter(w=>{if(now>=w.at){done.push(w);return false;}return true;});done.forEach(w=>w.res());}
+  if(CLK.conds.length){const done=[];CLK.conds=CLK.conds.filter(c=>{if(c.f()){done.push(c);return false;}return true;});done.forEach(c=>c.res());}
+  requestAnimationFrame(frame);
+}
+function wait(sec){return new Promise(res=>CLK.waits.push({at:CLK.t+Math.max(0,sec),res}));}
+function waitUntil(f){return new Promise(res=>CLK.conds.push({f,res}));}
+const SCN={tok:0};
+function newTok(){return ++SCN.tok;}
+function later(sec,fn,tok){wait(sec).then(()=>{if(SCN.tok===tok)fn();});}
+
+/* ---------- 乱数（種つき。続きで再現） ---------- */
+function rnd(){let a=(G.rs=(G.rs+0x6D2B79F5)>>>0);a=Math.imul(a^(a>>>15),a|1);a^=a+Math.imul(a^(a>>>7),a|61);return((a^(a>>>14))>>>0)/4294967296;}
+
+/* ---------- 保存（端末の中だけ） ---------- */
+function loadRoot(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===VER)return r;}catch(e){}return {v:VER};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ROOT));}catch(e){}}
+function freshP(){return {mode:MODE,long:P?!!P.long:false,cur:null,first:null,trial:null,other:null,pressLog:[]};}
+function archiveP(){
+  if(!P||(!P.first&&!P.cur))return;
+  try{const k=KEY+'-archive';const a=JSON.parse(localStorage.getItem(k)||'[]');a.push({at:new Date().toISOString(),p:P});while(a.length>5)a.shift();localStorage.setItem(k,JSON.stringify(a));}catch(e){}
+}
+function checkpoint(){P.cur={life:G.life,snap:clone(G)};save();}
+
+/* ---------- 新しい生の状態 ---------- */
+function newG(life,tm,base){
+  const g={life,step:0,tm,mode:MODE,
+    T:(SCRIPT.TEMPER[tm]).slice(),lv:[null,null,null],words:[],wordsShown:life==='cmp',wordsBirth:[],
+    rules:{},seq:0,counts:{},
+    st:{hari:null,yomo:null,yomoName:false,kuroishi:false,kaya:null,stole:false,otouto:false,
+        kakun:base?base.kakun:null,memory:base?base.memory:null},
+    kizami:[],gaze:{},rs:(Math.random()*4294967296)>>>0,age:0,rec:[],probe:[],playSec:0,qSec:0,timing:true,
+    name:life==='short'?SCRIPT.SHORT.name:SCRIPT.NAME,house:life==='short'?SCRIPT.SHORT.house:SCRIPT.HOUSE};
+  G=g;updateLevels();g.words=wordsNow();g.wordsBirth=g.words.slice();
+  return g;
+}
+
+/* ---------- 毎フレーム ---------- */
+let LAST_AGE_SHOWN=-1;
+function tick(dt){
+  if(G.timing){if(G.inQ)G.qSec+=dt;else G.playSec+=dt;}
+  if(SPD>0&&G.age<AGECAP)G.age=Math.min(AGECAP,G.age+SPD*dt);
+  if(G.obsOn&&G.gazeId){G.gaze[G.gazeId]=(G.gaze[G.gazeId]||0)+dt;}
+  if(G.obsOn&&!PC_OWNER&&SPD>0)obsTerrain();
+  if(G.obsOn&&G.gazeId&&!G.gazeHalf&&G.age>=1.5&&G.life==='main'){G.gazeHalf=true;gazeMutter(G.gazeId);}
+  const a=Math.floor(G.age+1e-9);if(a!==LAST_AGE_SHOWN){LAST_AGE_SHOWN=a;refreshSelf();}
+}
+
+/* =====================================================================
+   画面の部品
+   ===================================================================== */
+function show(id){['start','play','summary'].forEach(s=>$('#'+s).classList.toggle('on',s===id));}
+let TOP_SEQ=0;
+function setTop(text,cls){
+  const el=$('#topText');el.style.opacity=0;const my=++TOP_SEQ;
+  setTimeout(()=>{if(my!==TOP_SEQ)return;el.textContent=text||'';el.className=cls||'';el.style.opacity='';},text?180:0);
+}
+function dimTop(){$('#topText').classList.add('dim');}
+const SEASON_COLOR={春:'#a9d18e',夏:'#3f8a3a',秋:'#d9822b',冬:'#ffffff'};
+let CUR_TERRAIN='';
+function setTerrain(terrain,season,night){
+  const el=$('#terrain');
+  el.className='t-'+terrain+(season==='冬'?' winter':'')+(season==='夏'?' summer':'')+(night?' night':'');
+  $('#season').style.background=SEASON_COLOR[season]||'transparent';
+  CUR_TERRAIN=terrain+season;
+}
+/* 駒 */
+let STAGE=null;           // いま並んでいる場面の駒の定義
+const PIECE_Y={f:0.72,b:0.42,far:0.27};
+let TAP=null;             // 駒を押した時の受け手
+function stageSize(){const r=$('#stage').getBoundingClientRect();return {w:r.width||360,h:r.height||300};}
+function pieceXY(id){
+  if(!STAGE)return null;
+  const s=stageSize();
+  if(id==='self'){return {x:STAGE.self[0]/100*s.w,y:PIECE_Y[STAGE.self[1]]*s.h};}
+  const pc=STAGE.list.find(q=>q.id===id);if(!pc)return null;
+  return {x:pc.x/100*s.w,y:PIECE_Y[pc.d]*s.h};
+}
+function renderStage(sc,opt){
+  opt=opt||{};
+  const box=$('#pieces');box.innerHTML='';$('#bubbles').innerHTML='';
+  const st=G.st;
+  const list=(sc.pieces||[]).filter(q=>!q.when||q.when(st));
+  STAGE={id:sc.id,self:sc.self||[50,'f'],list,selfLie:!!sc.selfLie};
+  for(const q of list){
+    const label=q.lab?q.lab(st):(q.id==='kawako'&&st.yomoName&&G.life!=='short'&&sc.id!=='S08'?'ヨモ':q.label);
+    const b=document.createElement('button');
+    b.className='pc '+(q.k==='t'?'thing':q.k==='g'?'group':'person')+(q.d==='b'?' back':q.d==='far'?' far':'')+(q.big?' bigp':'')+(q.lie?' lie':'');
+    b.style.left=q.x+'%';b.style.top=(PIECE_Y[q.d]*100)+'%';b.dataset.id=q.id;b.dataset.label=label;
+    b.innerHTML=q.k==='g'?'<span class="dot">'+esc(label)+'</span>':'<span class="dot"></span><span class="lb">'+esc(label)+'</span>';
+    const tag=q.tag?q.tag(st):null;if(tag)b.insertAdjacentHTML('beforeend','<span class="tag">'+esc(tag)+'</span>');
+    b.addEventListener('click',()=>{if(!q.noTouch&&TAP)TAP(q.id,b);});
+    box.appendChild(b);
+    if(q.face)setWedge(q.id,q.face);
+  }
+  // 本人の駒
+  const me=document.createElement('button');
+  me.className='pc person self'+(STAGE.self[1]==='b'?' back':'')+(sc.selfLie?' lie':'');
+  me.style.left=STAGE.self[0]+'%';me.style.top=(PIECE_Y[STAGE.self[1]]*100)+'%';me.dataset.id='self';me.dataset.label=G.name;
+  me.innerHTML='<span class="dot"></span><span class="lb">'+esc(G.name)+'</span>';
+  const hariHere=G.life!=='short'&&st.hari==='分けた'&&/^iwaya/.test(sc.terrain||'')&&sc.id!=='S23'&&sc.id!=='S24'&&!opt.noHari;
+  if(hariHere)me.insertAdjacentHTML('beforeend','<span class="tag">骨の針</span>');
+  me.addEventListener('click',()=>{if(TAP)TAP('self',me);});
+  box.appendChild(me);
+  if(G.gazeId){markGaze();setWedge('self',G.gazeId);}
+}
+function pieceEl(id){return document.querySelector('#pieces .pc[data-id="'+id+'"]');}
+function removePiece(id){const el=pieceEl(id);if(el)el.remove();if(STAGE)STAGE.list=STAGE.list.filter(q=>q.id!==id);}
+function renamePiece(id,label){const el=pieceEl(id);if(!el)return;el.dataset.label=label;const lb=el.querySelector('.lb')||el.querySelector('.dot');if(lb)lb.textContent=label;}
+function addSelfTag(text){const me=pieceEl('self');if(me&&!me.querySelector('.tag'))me.insertAdjacentHTML('beforeend','<span class="tag">'+esc(text)+'</span>');}
+/* 体の向き（くさび） */
+function setWedge(fromId,target){
+  const el=pieceEl(fromId);if(!el)return;
+  let w=el.querySelector('.wedge');
+  if(target==null){if(w)w.remove();return;}
+  const a=pieceXY(fromId);
+  const ids=Array.isArray(target)?target:[target];
+  const pts=ids.map(pieceXY).filter(Boolean);
+  if(!a||!pts.length){if(w)w.remove();return;}
+  const bx=pts.reduce((s,p)=>s+p.x,0)/pts.length,by=pts.reduce((s,p)=>s+p.y,0)/pts.length;
+  const ang=Math.atan2(by-a.y,bx-a.x)*180/Math.PI;
+  if(!w){w=document.createElement('span');w.className='wedge';w.innerHTML='<i>▸</i>';el.querySelector('.dot').appendChild(w);}
+  w.style.transform='rotate('+ang.toFixed(1)+'deg)';
+}
+function clearWedges(){document.querySelectorAll('#pieces .wedge').forEach(w=>w.remove());}
+/* 吹き出し */
+function bubble(id,text,sec,tok){
+  const xy=pieceXY(id);if(!xy||!text)return null;
+  const box=$('#bubbles');
+  box.querySelectorAll('.bub[data-id="'+id+'"]').forEach(b=>b.remove());
+  const b=document.createElement('div');b.className='bub'+(id==='self'?' self':'');b.dataset.id=id;b.textContent=text;
+  box.appendChild(b);
+  const s=stageSize();const bw=b.offsetWidth;
+  const sc=(STAGE&&id!=='self')?((STAGE.list.find(q=>q.id===id)||{}).d):(STAGE?STAGE.self[1]:'f');
+  const lift=sc==='far'?14:sc==='b'?18:24;
+  b.style.left=clamp(xy.x,bw/2+4,s.w-bw/2-4)+'px';b.style.top=Math.max(xy.y-lift,b.offsetHeight+2)+'px';
+  requestAnimationFrame(()=>b.classList.add('on'));
+  if(sec){wait(sec).then(()=>{if(b.parentNode){b.classList.remove('on');setTimeout(()=>b.remove(),300);}});}
+  return b;
+}
+function clearBubbles(){$('#bubbles').innerHTML='';}
+function showMemo(text){const m=$('#memo');m.textContent=text;m.classList.add('on');}
+function hideMemo(){$('#memo').classList.remove('on');}
+/* 本人の列 */
+function refreshSelf(){
+  if(!G)return;
+  $('#selfName').textContent=G.name+'　'+kanji(G.age);
+  $('#selfWords').textContent=(G.wordsShown&&G.life!=='short')?G.words.join('・'):'';
+  $('#selfKizami').innerHTML=G.kizami.slice(-3).map(k=>'<span>'+esc(k)+'</span>').join('');
+  const kk=G.life!=='short'&&G.st.kakun?SCRIPT.KAKUN[G.st.kakun].text:'';
+  $('#houseRow').textContent=G.house+(kk?'｜'+kk:'');
+}
+/* つまみ */
+function refreshKnob(){$('#knob').textContent=P&&P.long?UI.knobLong:UI.knobStd;}
+/* =====================================================================
+   気質・決めごと・言葉の計算（impl-notes 4節）
+   ===================================================================== */
+function level(v,prev){
+  const a=Math.abs(v),s=v<0?-1:1;let l=a>=2?2:a>=1?1:0;
+  if(prev&&prev.s===s&&prev.l>l){ // ちらつき止め
+    if(prev.l===2&&a>=1.8)l=2;else if(a>=0.8)l=Math.max(l,1);
+  }
+  return {s,l};
+}
+function updateLevels(){for(let i=0;i<3;i++)G.lv[i]=level(G.T[i],G.lv[i]);}
+function wordsNow(){
+  const arr=[];
+  for(let i=0;i<3;i++){const L=G.lv[i];if(L&&L.l>0)arr.push({w:SCRIPT.WORDS[i][L.s<0?'-':'+'][L.l-1],a:Math.abs(G.T[i])});}
+  arr.sort((x,y)=>y.a-x.a);
+  const out=arr.slice(0,2).map(x=>x.w);
+  return out.length?out:[SCRIPT.CALM];
+}
+function changeLine(oldW,newW){
+  const app=newW.filter(w=>!oldW.includes(w));
+  if(app.length)return SCRIPT.WORD_LINES[app[0]][0];
+  const gone=oldW.filter(w=>!newW.includes(w));
+  if(gone.length)return SCRIPT.WORD_LINES[gone[0]][1]||null;
+  return null;
+}
+function kOf(age){const a=Math.floor(age+1e-9);return a<=12?1:a<=17?0.83:a<=24?0.67:0.52;}
+function move(vec,mult,k){
+  for(let i=0;i<3;i++){
+    if(!vec[i])continue;const v=G.T[i];
+    G.T[i]=clamp(v+Math.sign(vec[i])*0.25*k*(1-Math.abs(v)/4)*mult,-3,3);
+  }
+}
+function addT(i,d){G.T[i]=clamp(G.T[i]+d,-3,3);}
+function setRule(type,goal){
+  G.seq++;
+  if(!G.rules[type]&&Object.keys(G.rules).length>=3){
+    let old=null;for(const t in G.rules)if(!old||G.rules[t].at<G.rules[old].at)old=t;delete G.rules[old];
+  }
+  G.rules[type]={g:goal,at:G.seq};
+  const key=type+'|'+goal;const c=G.counts[key]||{n:0,at:0};c.n++;c.at=G.seq;G.counts[key]=c;
+}
+function kakunHit(type,goal){
+  const k=G.st.kakun&&SCRIPT.KAKUN[G.st.kakun];
+  return !!(k&&type&&k.type===type&&goal==='家');
+}
+function partOf(c){return c[G.tm]||c.A;}
+function resolveCard(c){
+  if(!c.variants)return c;
+  const v=c.variants.find(x=>!x.when||x.when(G.st));
+  return Object.assign({g:c.g,slot:c.slot},v);
+}
+function shownCards(sc){
+  const all=sc.cards.map(resolveCard);
+  const shown=all.filter(c=>c.slot!=='r');const res=all.filter(c=>c.slot==='r');
+  const rule=sc.type&&G.rules[sc.type];
+  if(rule&&!shown.some(c=>c.g===rule.g)){const r=res.find(c=>c.g===rule.g);if(r)shown[shown.length-1]=r;}
+  return shown;
+}
+function evaluate(sc,cards){
+  const F=new Map(),F0=new Map();
+  for(const c of cards){
+    const base=dot(G.T,GOALV[c.g])+(c.sit||0);
+    const r=(sc.type&&G.rules[sc.type]&&G.rules[sc.type].g===c.g)?2:0;
+    const kk=kakunHit(sc.type,c.g)?1:0;
+    F.set(c,base+r+kk);F0.set(c,base+r);
+  }
+  const s=[...cards].sort((a,b)=>F.get(b)-F.get(a));
+  const best=s[0],second=s[1];
+  const hes=!!second&&(F.get(best)-F.get(second)<0.5);
+  let kakunEff=false;
+  if(!hes&&kakunHit(sc.type,best.g)){
+    const s0=[...cards].sort((a,b)=>F0.get(b)-F0.get(a));
+    const hes0=!!s0[1]&&(F0.get(s0[0])-F0.get(s0[1])<0.5);
+    kakunEff=(s0[0]!==best)||hes0;
+  }
+  return {F,best,top2:[best,second],hes,kakunEff};
+}
+function mutterOf(sc,ev){
+  if(ev.hes)return null;
+  const c=ev.best;
+  if(sc.type&&G.rules[sc.type]&&G.rules[sc.type].g===c.g){const k=SCRIPT.KUCHI[sc.type]&&SCRIPT.KUCHI[sc.type][c.g];if(k)return k;}
+  if(ev.kakunEff)return SCRIPT.KAKUN[G.st.kakun].mut;
+  return partOf(c).m;
+}
+/* 口癖の選び方 */
+function kuchiForGoal(goal){ // その目的の口癖のうち、いちばん多く押したもの（同じ数なら新しい方）
+  let best=null;
+  for(const key in G.counts){const [type,g]=key.split('|');if(g!==goal)continue;const txt=SCRIPT.KUCHI[type]&&SCRIPT.KUCHI[type][g];if(!txt)continue;
+    const c=G.counts[key];if(!best||c.n>best.n||(c.n===best.n&&c.at>best.at))best={n:c.n,at:c.at,txt};}
+  return best&&best.txt;
+}
+function topKuchi(){ // いちばん多く押した決めごとの口癖（同じ数なら新しい方）
+  let best=null;
+  for(const type in G.rules){const g=G.rules[type].g;const txt=SCRIPT.KUCHI[type]&&SCRIPT.KUCHI[type][g];if(!txt)continue;
+    const c=G.counts[type+'|'+g]||{n:0,at:0};if(!best||c.n>best.n||(c.n===best.n&&G.rules[type].at>best.at))best={n:c.n,at:G.rules[type].at,txt};}
+  return best&&best.txt;
+}
+function kakunText(){return G.st.kakun?SCRIPT.KAKUN[G.st.kakun].text:SCRIPT.KAKUN['母'].text;}
+/* 光景の一行 */
+function resultText(sc,c,rel){
+  const p=partOf(c);
+  let s=(rel&&p.rel)?p.rel:p.sc;
+  if(p.add&&p.add.when(G.st))s+=p.add.text;
+  if(s.indexOf('{言葉}')>=0){const w=kuchiForGoal(c.g)||(p.def==='@家訓'?kakunText():p.def);s=s.replace('{言葉}',w);}
+  if(sc.yomoSub&&G.st.yomo==='入れた')s=s.split('若い母').join('ヨモ');
+  return s;
+}
+function sceneLine(sc){
+  let s=sc.line;
+  if(sc.yomoSub&&G.st.yomo==='入れた')s=s.split('若い母').join('ヨモ');
+  return s;
+}
+/* 言い分 */
+function sayPart(key,sc,before){
+  const A=SCRIPT.SAY;const ai=['構え','向き','道'].indexOf(key);
+  if(ai>=0){const v=before[ai];return A.axis[ai][v<=-0.5?0:v>=0.5?2:1];}
+  if(key==='状況')return sc.ctx||null;
+  if(key==='家風')return sc.age<15?A.kafuChild:A.kafuAdult;
+  if(key==='家訓')return G.st.kakun?SCRIPT.KAKUN[G.st.kakun].say:null;
+  if(key==='刻み'){const k=G.kizami[G.kizami.length-1];return k?A.kizami[k]:null;}
+  return null;
+}
+function sayParts(sc,c,before,rel){
+  const out=[];
+  for(const k of partOf(c).keys||[]){const s=sayPart(k,sc,before);if(s)out.push(s);if(out.length>=3)break;}
+  if(rel&&out.length)out[0]=SCRIPT.SAY.rel;
+  return out;
+}
+
+/* =====================================================================
+   札の帯
+   ===================================================================== */
+function bandClear(){$('#band').innerHTML='';}
+function winSec(n,kind){
+  const L=P&&P.long;
+  if(kind==='parentCard'||kind==='bed')return L?9:6;
+  if(kind==='lastCard')return L?15:10;
+  return n===2?(L?18:12):(L?22:15);
+}
+// 札を出す。押す／まかせるで解決する Promise を返す
+function bandCards(faces,opt){
+  opt=opt||{};const band=$('#band');band.innerHTML='';
+  const els=[];let done=false;let resolve;const pr=new Promise(r=>resolve=r);
+  faces.forEach((f,i)=>{
+    const b=document.createElement('button');b.className='card'+(opt.locked?' locked':'');b.textContent=f;
+    b.addEventListener('click',()=>{
+      if(opt.locked){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
+      if(done)return;done=true;b.classList.add('chosen');els.forEach(e=>e.disabled=true);resolve({kind:'press',idx:i});
+    });
+    band.appendChild(b);els.push(b);
+  });
+  if(!opt.locked){
+    const l=document.createElement('button');l.className='leave';l.textContent=UI.leave;
+    l.addEventListener('click',()=>{if(done)return;done=true;els.forEach(e=>e.disabled=true);resolve({kind:'auto'});});
+    band.appendChild(l);els.push(l);
+  }
+  pr.els=els;pr.close=()=>{done=true;els.forEach(e=>e.disabled=true);};
+  return pr;
+}
+function fadeBand(){document.querySelectorAll('#band .card,#band .leave').forEach(e=>e.classList.add('fade'));}
+// 光景の一行。押すと言い分が開き、6秒まで延びる
+async function showResult(text,parts,onOpen){
+  const band=$('#band');band.innerHTML='';
+  const r=document.createElement('button');r.className='result';r.textContent=text;band.appendChild(r);
+  let until=CLK.t+2.5,opened=false;
+  if(parts&&parts.length){
+    r.addEventListener('click',()=>{
+      if(opened)return;opened=true;
+      parts.forEach(s=>{const d=document.createElement('div');d.className='say';d.textContent='「'+s+'」';band.appendChild(d);});
+      until=Math.max(until,CLK.t+6);if(onOpen)onOpen();
+    });
+  }
+  await waitUntil(()=>CLK.t>=until);
+  return opened;
+}
+
+/* =====================================================================
+   流れ（場面と場面の間）
+   ===================================================================== */
+function applyEvent(f){
+  const age=f.age;
+  if(f.ev==='role'){addT(1,0.5*kOf(age));}
+  else if(f.ev==='kizami25'){
+    const r=SCRIPT.KIZAMI25(G.st);G.kizami.push(r.kz);
+    if(r.kz==='救われた')addT(1,1*kOf(age));else{addT(0,-0.5*kOf(age));addT(1,-0.5*kOf(age));}
+  }
+  else if(f.ev==='loss'){G.kizami.push('失う怖さ');addT(0,-1*kOf(age));}
+}
+function flowList(a,b){
+  return SCRIPT.FLOWS.filter(f=>f.age>a+1e-9&&f.age<=b+1e-9&&(!f.when||f.when(G.st)));
+}
+// a→b の年を rate 年/秒で進め、間の一行を出す。一行は1つ2.5秒、重なれば流れを延ばす
+async function runFlow(a,b,rate,lines,opt){
+  opt=opt||{};
+  const cmp=G.life==='cmp';
+  const t0=CLK.t;let lineEnd=CLK.t;
+  if(!(G.age>a&&G.age<b))G.age=a;
+  AGECAP=b;SPD=rate;
+  for(const f of lines){
+    const la=clamp(f.age,a,b);
+    await waitUntil(()=>G.age>=la-1e-9);
+    const txt=typeof f.text==='function'?f.text(G.st):f.text;
+    const showIt=txt&&(!cmp||f.cmp);
+    if(showIt&&CLK.t<lineEnd){SPD=0;await wait(lineEnd-CLK.t);SPD=rate;}
+    // 出来事と駒の出入り
+    if(f.set)Object.assign(G.st,f.set);
+    if(f.ev)applyEvent(f);
+    if(f.rm)f.rm.forEach(removePiece);
+    if(f.ren)for(const id in f.ren)renamePiece(id,f.ren[id]);
+    if(f.hariTag)addSelfTag('骨の針');
+    if(f.add&&STAGE&&opt.stageSpec)renderStage(opt.stageSpec);
+    if(f.wordsFirst&&!G.wordsShown){updateLevels();G.words=wordsNow();G.wordsShown=true;}
+    refreshSelf();
+    if(showIt){setTop(txt,'flow');lineEnd=CLK.t+2.5;}
+  }
+  await waitUntil(()=>G.age>=b-1e-9);
+  // 言葉の変化（場面の結果と流れの出来事をすべて反映してから）
+  if(!opt.noWords){
+    updateLevels();const nw=wordsNow();
+    if(G.wordsShown){
+      if(nw.join()!==G.words.join()){
+        const ln=changeLine(G.words,nw);G.words=nw;
+        if(ln&&!cmp){if(CLK.t<lineEnd){SPD=0;await wait(lineEnd-CLK.t);}refreshSelf();setTop(ln,'flow');lineEnd=CLK.t+2.5;}
+        else refreshSelf();
+      }
+    }else G.words=nw;
+  }
+  const end=Math.max(t0+(opt.min||1.5),lineEnd);
+  if(CLK.t<end){SPD=0;await wait(end-CLK.t);}
+  SPD=0;AGECAP=999;
+}
+let CUR_STAGE_ID=null;
+async function flowStep(prevId,nextId,rate){
+  newTok();
+  const pv=SC[prevId],nx=SC[nextId];
+  if(CUR_STAGE_ID!==prevId){setTerrain(pv.terrain,pv.season,pv.night);renderStage(pv);setTop(sceneLine(pv),'dim');CUR_STAGE_ID=prevId;$('#stage').classList.toggle('bed',!!pv.bed);$('#vig').classList.toggle('on',!!pv.bed);}
+  else dimTop();
+  bandClear();clearBubbles();clearWedges();
+  await runFlow(pv.age,nx.age,rate,flowList(pv.age,nx.age));
+}
+/* =====================================================================
+   観察期の視線（impl-notes 6節）
+   ===================================================================== */
+let PC_OWNER=null, PC_MUTTER=null;
+function gazeSpec(){return G.life==='short'?SCRIPT.SHORT.observe:SC.S01;}
+function markGaze(){document.querySelectorAll('#pieces .pc').forEach(e=>e.classList.toggle('gaze',e.dataset.id===G.gazeId));}
+function gazeMutter(id){
+  if(PC_OWNER&&id===PC_OWNER){bubble(id,PC_MUTTER,2);return;}
+  const m=gazeSpec().gazeM[id];if(!m)return;
+  bubble(id,m[(G.age>=1.5&&m[1])?1:0],2);
+}
+function gazeTap(id){
+  if(id==='self')return;
+  if(G.gazeId===id){G.gazeId=null;}
+  else{G.gazeId=id;G.gazeHalf=G.age>=1.5;gazeMutter(id);}
+  markGaze();setWedge('self',G.gazeId);
+}
+function obsTerrain(){
+  const off=G.life==='short'?0.5:0;
+  const f=((G.age+off)%1+1)%1;
+  const [ter,sea]=f<0.2?['iwaya','春']:f<0.45?['kawara','夏']:f<0.7?['fuchi','秋']:['iwaya','冬'];
+  if(CUR_TERRAIN!==ter+sea)setTerrain(ter,sea,false);
+}
+function keepGazeOnStage(){
+  if(G.gazeId&&!pieceEl(G.gazeId)){G.gazeId=null;}
+  markGaze();setWedge('self',G.gazeId);
+}
+// 観察の流れ（0.5年/秒）
+async function observeTo(a,b,flows,spec,min){
+  renderStage(spec);CUR_STAGE_ID=spec.id;keepGazeOnStage();bandClear();
+  G.obsOn=true;TAP=gazeTap;
+  await runFlow(a,b,SPEED.obs,flows,{stageSpec:spec,noWords:true,min:min});
+}
+
+/* =====================================================================
+   場面の種類ごとの進め方
+   ===================================================================== */
+// 誕生
+async function birthStep(){
+  newTok();const sc=G.life==='short'?SCRIPT.SHORT.birth:SC.S00;
+  show('play');bandClear();setTop('');clearBubbles();
+  $('#stage').classList.remove('bed');$('#vig').classList.remove('on');
+  G.age=0;SPD=0;
+  veil(1,'<span class="mem">'+esc(sc.sound)+'</span>',true);
+  await wait(1.3);
+  setTerrain(sc.terrain,sc.season,false);renderStage(sc);CUR_STAGE_ID=sc.id;$('#stage').classList.add('blur');
+  veil(0,'');refreshSelf();
+  await wait(2.0);
+  $('#stage').classList.remove('blur');setTop(sc.line);
+  await wait(2.5);
+}
+// 親の札（押せない）。観察期・床・短い生で使う
+async function parentScene(sc,opt){
+  opt=opt||{};const tok=newTok();
+  G.age=sc.age;AGECAP=Math.floor(sc.age)+0.99;SPD=SPEED.slow;
+  setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;
+  if(G.obsOn)keepGazeOnStage();
+  setTop(sceneLine(sc));bandClear();
+  PC_OWNER=sc.owner;PC_MUTTER=sc.mutter;
+  await wait(1.0);
+  const win=winSec(0,'parentCard');
+  bandCards(sc.cards.map(c=>c.face),{locked:true});
+  later(1.0,()=>{bubble(sc.owner,sc.mutter,win-1.2,tok);setWedge(sc.owner,sc.to);},tok);
+  later(win-3,fadeBand,tok);
+  await wait(win);
+  newTok();PC_OWNER=null;PC_MUTTER=null;
+  clearBubbles();setWedge(sc.owner,null);if(G.gazeId)setWedge('self',G.gazeId);
+  const res=typeof sc.result==='function'?sc.result(G.st):sc.result;
+  await showResult(res,null);
+  SPD=0;
+}
+// 観察期（S01〜S03）
+async function obsStep(){
+  G.gazeId=null;
+  await observeTo(0,SC.S02.age,flowList(0,SC.S02.age),SC.S01);
+  await parentScene(SC.S02);
+  await observeTo(SC.S02.age,SC.S03.age,flowList(SC.S02.age,SC.S03.age),SC.S01);
+  await parentScene(SC.S03);
+  await observeTo(SC.S03.age,SC.S04.age,flowList(SC.S03.age,SC.S04.age),SC.S01);
+  G.obsOn=false;TAP=null;
+}
+// 物心（S04）
+async function awareStep(){
+  newTok();const sc=SC.S04;
+  G.obsOn=false;G.gazeId=null;
+  G.age=sc.age;SPD=0;
+  setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;setTop(sc.line);bandClear();
+  let chosen=null;
+  TAP=id=>{if(['haha','chichi','baachan'].includes(id)){chosen=id;G.gazeId=id;markGaze();setWedge('self',id);}};
+  await wait(3);
+  TAP=null;
+  if(!chosen){
+    const gz=G.gaze;const order=['baachan','haha','chichi'];let best=null;
+    for(const id of order){const v=gz[id]||0;if(v>0&&(!best||v>(gz[best]||0)))best=id;}
+    chosen=best||'baachan';
+    G.gazeId=chosen;markGaze();setWedge('self',chosen);
+  }
+  G.st.memory=chosen;
+  showMemo(sc.memory[chosen]);
+  await wait(2);
+  hideMemo();G.gazeId=null;markGaze();
+  G.st.kakun=((G.gaze.haha||0)>=(G.gaze.chichi||0))?'母':'父';
+  refreshSelf();
+  await wait(0.5);
+}
+// 札の場面（大人の生・見比べ・最後の札）
+async function cardScene(sc){
+  const tok=newTok();
+  G.age=sc.age;AGECAP=Math.floor(sc.age)+0.99;SPD=SPEED.slow;
+  const bed=!!sc.bed;$('#stage').classList.toggle('bed',bed);$('#vig').classList.toggle('on',bed);
+  if(CUR_STAGE_ID!==sc.id||sc.kind!=='lastCard'){setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;}
+  setTop(sceneLine(sc));bandClear();clearBubbles();
+  const as=(sc.aside||[]).find(a=>!a.when||a.when(G.st));
+  if(as)later(0.3,()=>bubble(as.who,as.text,1.5),tok);
+  await wait(1.0);
+  const cards=shownCards(sc);const ev=evaluate(sc,cards);
+  const win=winSec(cards.length,sc.kind);const t0=CLK.t;let closed=false;
+  const pr=bandCards(cards.map(c=>c.face));
+  later(1.0,()=>{
+    if(closed)return;
+    const m=mutterOf(sc,ev);
+    if(ev.hes){
+      const tg=[partOf(ev.top2[0]).to,partOf(ev.top2[1]).to];let k=0;
+      const flip=()=>{if(closed||SCN.tok!==tok)return;setWedge('self',tg[k%2]);k++;later(1.2,flip,tok);};flip();
+    }else{setWedge('self',partOf(ev.best).to);if(m)bubble('self',m,0);}
+  },tok);
+  later(win-3,()=>{if(!closed)fadeBand();},tok);
+  const r=await Promise.race([pr,wait(win).then(()=>({kind:'expire'}))]);
+  closed=true;pr.close();newTok();clearBubbles();clearWedges();
+  const pressT=CLK.t-t0;
+  const how=r.kind==='press'?'押した':r.kind==='auto'?'まかせた':'窓切れ';
+  let card;
+  if(r.kind==='press')card=cards[r.idx];
+  else card=ev.hes?ev.top2[rnd()<0.5?0:1]:ev.best;
+  const before=G.T.slice();
+  const asDesire=r.kind!=='press'||(ev.hes?ev.top2.includes(card):card===ev.best);
+  const rel=!asDesire&&ev.F.get(card)<=-1;
+  if(sc.kind!=='lastCard'){
+    const k=kOf(sc.age);const p=partOf(card);
+    if(asDesire){if(p.mean&&MEANV[p.mean])move(MEANV[p.mean],1,k);}
+    else move(GOALV[card.g],rel?0.6:1,k);
+  }
+  if(r.kind==='press'&&sc.type)setRule(sc.type,card.g);
+  Object.assign(G.st,card.fx||{},(G.tm==='A'?card.fxA:card.fxB)||{});
+  const rec={id:sc.id,age:Math.floor(sc.age),line10:sceneLine(sc).slice(0,10),how,t:r.kind==='press'||r.kind==='auto'?Math.round(pressT*10)/10:null,
+    face:card.face,goal:card.g,hes:ev.hes,rel,say:false,unk:false,long:!!P.long,desire:ev.hes?null:ev.best.face};
+  G.rec.push(rec);
+  // 押した瞬間の記録（端末の中）
+  P.pressLog.push({life:G.life,id:sc.id,how,t:rec.t,goal:card.g,face:card.face,at:new Date().toISOString()});
+  if(P.pressLog.length>400)P.pressLog.splice(0,P.pressLog.length-400);
+  save();
+  // 確かめモード：窓が閉じた直後、光景の一行の前に問う
+  if(G.mode==='probe'&&G.life==='main'&&sc.probe)await runProbe(sc,how);
+  if(sc.id==='S08'&&G.st.yomo==='名を聞いた')renamePiece('kawako','ヨモ');
+  const text=resultText(sc,card,rel);
+  rec.result=text;
+  await showResult(text,sayParts(sc,card,before,rel),()=>{rec.say=true;});
+  if(sc.after&&sc.after.when(G.st)){setTop(sc.after.text,'flow');await wait(2);}
+  SPD=0;
+}
+// 床（S23）。brief＝見比べで場面の一行と駒だけ3秒
+async function bedStep(brief){
+  const sc=SC.S23;
+  $('#stage').classList.add('bed');$('#vig').classList.add('on');
+  if(brief){newTok();G.age=sc.age;SPD=SPEED.slow;setTerrain(sc.terrain,sc.season,false);renderStage(sc);CUR_STAGE_ID=sc.id;setTop(sc.line);bandClear();await wait(3);SPD=0;CUR_STAGE_ID='S24';return;}
+  await parentScene(sc);
+  CUR_STAGE_ID='S24';
+  if(sc.then.when(G.st)){setTop(sc.then.text,'flow');await wait(2.5);}
+}
+/* =====================================================================
+   確かめモード（impl-notes 8節）
+   ===================================================================== */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function qFrame(n,text){
+  const band=$('#band');band.innerHTML='';
+  const h=document.createElement('div');h.className='qhead';h.textContent=UI.qHead.replace('{n}',n);band.appendChild(h);
+  const q=document.createElement('div');q.className='qtext';q.textContent=text;band.appendChild(q);
+  const btns=document.createElement('div');btns.className='qbtns';band.appendChild(btns);
+  return {band,btns};
+}
+function qBtn(parent,label,weak){const b=document.createElement('button');b.className='qbtn'+(weak?' weak':'');b.textContent=label;parent.appendChild(b);return b;}
+function askWho(n){
+  return new Promise(res=>{
+    const {btns}=qFrame(n,UI.qWho);let pick=null;
+    const ok=qBtn(btns,UI.qOk);ok.disabled=true;const unk=qBtn(btns,UI.qUnk,true);
+    TAP=(id,el)=>{pick={id,label:el.dataset.label};document.querySelectorAll('#pieces .pc').forEach(e=>e.classList.toggle('pick',e===el));ok.disabled=false;};
+    const fin=v=>{TAP=null;document.querySelectorAll('#pieces .pc.pick').forEach(e=>e.classList.remove('pick'));res(v);};
+    ok.addEventListener('click',()=>{if(pick)fin(pick);});
+    unk.addEventListener('click',()=>fin({id:null,label:UI.qUnk}));
+  });
+}
+function askWhere(n,choices){
+  return new Promise(res=>{
+    const {btns}=qFrame(n,UI.qWhere);
+    shuffle(choices).forEach(c=>qBtn(btns,c).addEventListener('click',()=>res(c)));
+    qBtn(btns,UI.qUnk,true).addEventListener('click',()=>res(UI.qUnk));
+  });
+}
+function askWhat(n){
+  return new Promise(res=>{
+    const {band,btns}=qFrame(n,UI.qWhat);
+    const ta=document.createElement('textarea');ta.className='qarea';ta.rows=2;band.insertBefore(ta,btns);
+    const ok=qBtn(btns,UI.qOk);const skip=qBtn(btns,UI.qSkip,true);
+    ok.addEventListener('click',()=>{const v=ta.value.trim();ta.blur();res(v);});
+    skip.addEventListener('click',()=>{ta.blur();res('');});
+  });
+}
+async function runProbe(sc,how){
+  G.inQ=true;const sp=SPD;SPD=0;
+  const rec={n:sc.probe.n,id:sc.id,age:Math.floor(sc.age),how};
+  let t=performance.now();
+  const w=await askWho(rec.n);rec.who=w.label;rec.whoId=w.id;rec.whoSec=Math.round((performance.now()-t)/100)/10;
+  t=performance.now();
+  rec.where=await askWhere(rec.n,sc.probe.where);rec.whereSec=Math.round((performance.now()-t)/100)/10;
+  t=performance.now();
+  rec.what=await askWhat(rec.n);rec.whatSec=Math.round((performance.now()-t)/100)/10;
+  G.probe.push(rec);save();
+  G.inQ=false;SPD=sp;bandClear();
+}
+
+/* =====================================================================
+   暗幕（誕生の前・死の場面・画面の外の文）
+   ===================================================================== */
+function veil(op,html,block){
+  const v=$('#veil'),tx=$('#veilText');
+  v.style.opacity=op;v.classList.toggle('block',!!block||op>0.5);
+  if(html){tx.innerHTML=html;tx.classList.add('on');}else{tx.classList.remove('on');}
+}
+function quoteHTML(who,text){return '<span class="who">'+esc(who)+'</span>'+esc(text);}
+
+/* ---------- 死の場面（S25） ---------- */
+async function deathStep(){
+  newTok();SPD=0;const st=G.st,D=SCRIPT.DEATH;
+  bandClear();clearBubbles();clearWedges();setTop('');
+  $('#stage').classList.add('bed');$('#vig').classList.add('on');
+  if(CUR_STAGE_ID!=='S24'){setTerrain('iwaya','冬',false);renderStage(SC.S23);}
+  veil(0.75,'');await wait(1.2);
+  // 最初の記憶が1秒だけ戻る（その時の駒の並びとともに）
+  const mem=st.memory||'baachan';
+  $('#stage').classList.remove('bed');$('#vig').classList.remove('on');
+  setTerrain(SC.S04.terrain,SC.S04.season,SC.S04.night);renderStage(SC.S04,{noHari:true});
+  G.gazeId=mem;markGaze();setWedge('self',mem);G.gazeId=null;
+  veil(0.55,'<span class="mem">'+esc(SC.S04.memory[mem])+'</span>');
+  await wait(1.2);
+  // 今の光景の一行（生の両端を結ぶ鏡）
+  $('#stage').classList.add('bed');$('#vig').classList.add('on');
+  setTerrain('iwaya','冬',false);renderStage(SC.S23);
+  veil(0.6,esc(D.mirror[mem]));
+  await wait(3.2);
+  // 遺された人の言葉（2行まで）
+  const f=D.first.find(x=>x.when(st));
+  const k=topKuchi();
+  const second=k?D.secondKuchi.replace('{口癖}',k):D.secondKakun.replace('{家訓}',kakunText());
+  veil(0.9,quoteHTML(f.who,f.text)+'<br>'+quoteHTML(D.secondWho,second));
+  G.death={mirror:D.mirror[mem],first:f.who+f.text,second:D.secondWho+second};
+  await wait(5.2);
+  // 歴史の一節
+  const h=D.history(st);G.death.history=h;
+  veil(0.95,esc(h)+'<span class="small">'+esc(D.close)+'</span>');
+  await wait(6);
+  veil(1,'');await wait(2);
+}
+/* ---------- 1人目の終わり ---------- */
+function rowsOf(g){return g.rec.map(r=>({id:r.id,age:r.age,line10:r.line10,how:r.how,t:r.t,face:r.face,hes:r.hes,rel:r.rel,say:r.say,unk:false,long:r.long,result:r.result}));}
+async function endMain(){
+  G.timing=false;
+  P.first={head:SCRIPT.DEATH.head,mode:G.mode,long:!!P.long,
+    wordsBirth:G.wordsBirth,wordsEnd:G.words,kizami:G.kizami.slice(),kakun:G.st.kakun,memory:G.st.memory,gaze:G.gaze,
+    st:{hari:G.st.hari,yomo:G.st.yomo,kaya:G.st.kaya,kuroishi:G.st.kuroishi},
+    rows:rowsOf(G),rules:Object.keys(G.rules).map(t=>({type:t,goal:G.rules[t].g,kuchi:(SCRIPT.KUCHI[t]||{})[G.rules[t].g]||null,n:(G.counts[t+'|'+G.rules[t].g]||{}).n||0})),
+    topKuchi:topKuchi(),probe:G.probe,playSec:G.playSec,qSec:G.qSec,death:G.death||null,T:G.T.map(v=>Math.round(v*100)/100)};
+  P.cur={life:'summary'};save();
+  G=null;veil(0,'');showSummary();
+}
+
+/* =====================================================================
+   見比べ「試し：同じ生を、別の気質で」（impl-notes 10節）
+   ===================================================================== */
+async function cmpIntro(){
+  newTok();show('play');bandClear();setTop('');clearBubbles();
+  veil(1,'<span class="outside">'+esc(UI.cmpIntro)+'</span>',true);
+  await wait(2.5);
+  const sc=SC.S07;G.age=sc.age;setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;refreshSelf();
+  veil(0,'');await wait(0.6);
+}
+async function endCmp(){
+  G.timing=false;
+  veil(1,'<span class="outside">'+esc(UI.cmpOutro)+'</span>',true);
+  await wait(2.2);
+  P.trial={wordsBirth:G.wordsBirth,wordsEnd:G.words,kizami:G.kizami.slice(),
+    st:{hari:G.st.hari,yomo:G.st.yomo,kaya:G.st.kaya,stole:G.st.stole},rows:rowsOf(G),death:G.death||null,playSec:G.playSec};
+  P.cur={life:'summary'};save();
+  G=null;veil(0,'');showSummary();
+}
+
+/* =====================================================================
+   短い生（impl-notes 11節）
+   ===================================================================== */
+async function shortObsStep(){
+  const S2=SCRIPT.SHORT;G.gazeId=null;
+  await observeTo(0,S2.parent.age,S2.obsFlows,S2.observe,4); // 観察 約4秒
+  await parentScene(S2.parent);
+  await observeTo(S2.parent.age,1.83,S2.lateFlows,S2.observe);
+  G.obsOn=false;TAP=null;
+}
+async function shortDeathStep(){
+  newTok();SPD=0;const S2=SCRIPT.SHORT;
+  bandClear();clearBubbles();clearWedges();setTop('');
+  let who=null;for(const id of ['haha','chichi','oba']){const v=G.gaze[id]||0;if(v>0&&(!who||v>(G.gaze[who]||0)))who=id;}
+  who=who||'haha';G.shortWho=who;
+  veil(0.75,'');await wait(0.8);
+  veil(0.8,'<span class="mem">'+esc(S2.face[who])+'</span>');await wait(2.4);
+  veil(0.9,quoteHTML(S2.left[who].who,S2.left[who].text));await wait(4);
+  veil(0.95,esc(S2.history)+'<span class="small">'+esc(SCRIPT.DEATH.close)+'</span>');await wait(5);
+  veil(1,'');await wait(2);
+}
+async function endShort(){
+  G.timing=false;
+  const names={haha:'母',chichi:'父',oba:'おば'};
+  P.other={head:SCRIPT.SHORT.head,who:names[G.shortWho]||'母',gaze:G.gaze,playSec:G.playSec};
+  P.cur={life:'summary'};save();
+  G=null;veil(0,'');showSummary();
+}
+
+/* =====================================================================
+   生の手順の列（続きは手順の始めから）
+   ===================================================================== */
+function stepsFor(life){
+  const L=[];
+  if(life==='main'){
+    L.push(birthStep,obsStep,awareStep);
+    let prev='S04';
+    for(const id of SCRIPT.MAIN_ORDER){const p=prev;L.push(()=>flowStep(p,id,SPEED.flow));L.push(()=>cardScene(SC[id]));prev=id;}
+    L.push(()=>flowStep('S22','S23',SPEED.flow));L.push(()=>bedStep(false));L.push(()=>cardScene(SC.S24));L.push(deathStep);L.push(endMain);
+  }else if(life==='cmp'){
+    L.push(cmpIntro);let prev=null;
+    for(const id of SCRIPT.CMP_ORDER){if(prev){const p=prev;L.push(()=>flowStep(p,id,SPEED.cmp));}L.push(()=>cardScene(SC[id]));prev=id;}
+    L.push(()=>flowStep('S16','S23',SPEED.cmp));L.push(()=>bedStep(true));L.push(()=>cardScene(SC.S24));L.push(deathStep);L.push(endCmp);
+  }else{
+    L.push(birthStep,shortObsStep,shortDeathStep,endShort);
+  }
+  return L;
+}
+let RUNNING=false;
+async function runLife(){
+  if(RUNNING)return;RUNNING=true;
+  show('play');refreshKnob();refreshSelf();
+  const steps=stepsFor(G.life);
+  for(let i=G.step;i<steps.length;i++){
+    if(!G)break;
+    G.step=i;
+    if(i<steps.length-1)checkpoint();
+    await steps[i]();
+  }
+  RUNNING=false;
+}
+/* =====================================================================
+   終わりの一覧（impl-notes 9節）
+   ===================================================================== */
+const GZ_NAME={haha:'母',chichi:'父',baachan:'ばあちゃん',ani:'兄',ane:'姉',otouto:'弟',osa:'おさ',oba:'おば'};
+function gazeText(gz){
+  const ks=Object.keys(gz||{}).filter(k=>gz[k]>0.05).sort((a,b)=>gz[b]-gz[a]);
+  return ks.length?ks.map(k=>(GZ_NAME[k]||k)+' '+gz[k].toFixed(1)+'秒').join('・'):'誰も見ていない';
+}
+function winLabel(rows){
+  const n=rows.filter(r=>r.long).length;
+  return n===0?UI.knobStd:n===rows.length?UI.knobLong:UI.knobStd+'と長い（長い '+n+'場面）';
+}
+function howCell(r){return esc(r.how)+(r.t!=null?' '+r.t+'秒':'');}
+function showSummary(){
+  show('summary');veil(0,'');
+  const el=$('#summary');const F=P.first;let h='';
+  if(F){
+    h+='<h1>'+esc(F.head)+'</h1><div class="meta">'+(F.mode==='probe'?'確かめ':'通常')+'・'+esc(winLabel(F.rows))+'</div>';
+    h+='<h2>言葉</h2><p>生まれた時：'+esc(F.wordsBirth.join('・'))+'<br>閉じた時：'+esc(F.wordsEnd.join('・'))+'</p>';
+    h+='<p>刻み：'+(F.kizami.length?esc(F.kizami.join('・')):'なし')+'</p>';
+    h+='<p>家訓：'+esc(F.kakun?SCRIPT.KAKUN[F.kakun].text:'')+'</p>';
+    h+='<p>最初の記憶：'+esc(GZ_NAME[F.memory]||'')+'<br><span class="meta">見ていた長さ：'+esc(gazeText(F.gaze))+'</span></p>';
+    h+='<h2>分かれ</h2><ul><li>川向こうの子：'+esc(F.st.yomo||'')+'</li><li>ばあちゃんの針：'+esc(F.st.hari||'')+'</li><li>カヤばあ：'+esc(F.st.kaya||'')+'</li></ul>';
+    h+='<h2>札の場面</h2><table><tr><th>年</th><th>場面</th><th>押し方</th><th>選ばれた札</th><th>迷い</th><th>言い分</th><th>分からなかった</th></tr>';
+    F.rows.forEach((r,i)=>{
+      h+='<tr><td>'+esc(kanji(r.age))+'</td><td>'+esc(r.line10)+'</td><td>'+howCell(r)+'</td><td>'+esc(r.face)+(r.rel?'（渋々）':'')+'</td><td>'+(r.hes?'迷う':'')+'</td><td>'+(r.say?'開いた':'')+'</td>'+
+         '<td><button class="unk" data-i="'+i+'">'+(r.unk?'✓':'')+'</button></td></tr>';
+    });
+    h+='</table>';
+    h+='<h2>決めごと</h2><ul>'+(F.rules.length?F.rules.map(r=>'<li>'+esc(r.type)+'：'+esc(r.kuchi||r.goal)+'（押した '+r.n+'回）</li>').join(''):'<li>なし</li>')+'</ul>';
+    h+='<p>いちばん多く押した口癖：'+esc(F.topKuchi||'なし')+'</p>';
+    if(F.death)h+='<h2>閉じた時</h2><p>'+esc(F.death.mirror)+'<br>'+esc(F.death.first)+'<br>'+esc(F.death.second)+'<br>'+esc(F.death.history)+'</p>';
+    if(F.mode==='probe'){
+      h+='<h2>確かめ</h2><table><tr><th>#</th><th>年</th><th>誰が</th><th>どこで</th><th>一言</th><th>秒</th><th>押し方</th></tr>';
+      (F.probe||[]).forEach(q=>{h+='<tr><td>'+q.n+'</td><td>'+esc(kanji(q.age))+'</td><td>'+esc(q.who)+'</td><td>'+esc(q.where)+'</td><td>'+esc(q.what||'—')+'</td><td>'+q.whoSec+'／'+q.whereSec+'／'+q.whatSec+'</td><td>'+esc(q.how)+'</td></tr>';});
+      h+='</table>';
+    }
+    h+='<p class="meta" style="margin-top:12px">通し '+fmtSec(F.playSec)+(F.qSec>0.5?'（問いの時間 '+fmtSec(F.qSec)+' は別）':'')+'</p>';
+  }
+  if(P.trial){
+    const T=P.trial;
+    h+='<h2>試し</h2><table><tr><th>年</th><th>場面</th><th>押し方</th><th>選ばれた札</th><th>迷い</th></tr>';
+    T.rows.forEach(r=>{h+='<tr><td>'+esc(kanji(r.age))+'</td><td>'+esc(r.line10)+'</td><td>'+howCell(r)+'</td><td>'+esc(r.face)+(r.rel?'（渋々）':'')+'</td><td>'+(r.hes?'迷う':'')+'</td></tr>';});
+    h+='</table><p>川向こうの子：'+esc(T.st.yomo||'')+'・ばあちゃんの針：'+esc(T.st.hari||'')+'・カヤばあ：'+esc(T.st.kaya||'')+'</p>';
+    h+='<p>言葉：'+esc(T.wordsBirth.join('・'))+' → '+esc(T.wordsEnd.join('・'))+'</p>';
+    if(T.death)h+='<p class="meta">'+esc(T.death.first)+'<br>'+esc(T.death.second)+'</p>';
+    h+='<p class="meta">通し '+fmtSec(T.playSec)+'</p>';
+  }
+  if(P.other){
+    const O=P.other;
+    h+='<h2>'+esc(O.head)+'</h2><p>見ていた人：'+esc(O.who)+'<br><span class="meta">見ていた長さ：'+esc(gazeText(O.gaze))+'</span></p><p class="meta">通し '+fmtSec(O.playSec)+'</p>';
+  }
+  h+='<div class="btns">';
+  if(MODE==='normal'&&F){h+='<button class="big" id="bCmp">'+esc(UI.cmpBtn)+'</button><button class="big" id="bOther">'+esc(UI.otherBtn)+'</button>';}
+  h+='<button class="big sub" id="bRestart">'+esc(UI.restart)+'</button></div>';
+  el.innerHTML=h;el.scrollTop=0;
+  el.querySelectorAll('.unk').forEach(b=>b.addEventListener('click',()=>{const r=F.rows[+b.dataset.i];r.unk=!r.unk;b.textContent=r.unk?'✓':'';save();}));
+  const bc=$('#bCmp');if(bc)bc.addEventListener('click',startCmp);
+  const bo=$('#bOther');if(bo)bo.addEventListener('click',startShort);
+  $('#bRestart').addEventListener('click',restart);
+}
+
+/* =====================================================================
+   入口
+   ===================================================================== */
+function startBtn(label,fn,sub){const b=document.createElement('button');b.className='big'+(sub?' sub':'');b.textContent=label;b.addEventListener('click',fn);$('#start').appendChild(b);}
+function renderStart(){
+  const s=$('#start');s.innerHTML='';
+  if(P&&P.cur){startBtn(UI.cont,continueGame);startBtn(UI.restart,restart,true);}
+  else startBtn(UI.start,restart);
+  show('start');
+}
+function resetView(){
+  CUR_STAGE_ID=null;LAST_AGE_SHOWN=-1;CUR_TERRAIN='';TAP=null;PC_OWNER=null;SPD=0;AGECAP=999;
+  $('#stage').classList.remove('bed','blur');$('#vig').classList.remove('on');hideMemo();
+  bandClear();clearBubbles();setTop('');veil(0,'');
+}
+function restart(){
+  archiveP();P=ROOT[MODE]=freshP();save();
+  resetView();newG('main','A');runLife();
+}
+function continueGame(){
+  if(!P.cur)return restart();
+  if(P.cur.life==='summary'){showSummary();return;}
+  resetView();
+  G=clone(P.cur.snap);G.obsOn=false;G.gazeId=null;G.inQ=false;G.timing=true;
+  runLife();
+}
+function startCmp(){
+  if(RUNNING)return;resetView();
+  newG('cmp','B',{kakun:P.first.kakun,memory:P.first.memory});
+  runLife();
+}
+function startShort(){
+  if(RUNNING)return;resetView();
+  newG('short','A');
+  runLife();
+}
+function boot(){
+  ROOT=loadRoot();
+  P=ROOT[MODE]||null;
+  if(P&&P.mode!==MODE)P=null;
+  $('#knob').addEventListener('click',()=>{if(!P)return;P.long=!P.long;refreshKnob();save();});
+  refreshKnob();
+  requestAnimationFrame(frame);
+  renderStart();
+}
+boot();
+</script>
+</body>
+</html>

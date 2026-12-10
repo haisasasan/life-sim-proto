@@ -56,7 +56,8 @@ textarea{font:inherit;-webkit-user-select:text;user-select:text}
 .pc.bigp{transform:translate(-50%,-20px) scale(1.35)}
 .pc .dot{position:relative;width:40px;height:40px;border-radius:50%;background:#f3e6cf;border:2px solid #5b4630}
 .pc.thing .dot{width:24px;height:24px;margin:8px 0;border-radius:5px;background:#d9cbb0;border-color:#6b5a44}
-.pc.group .dot{width:auto;min-width:64px;height:34px;margin-top:3px;border-radius:50%;padding:0 12px;display:flex;align-items:center;justify-content:center;font-size:12px;white-space:nowrap;background:#efe0c4}
+.pc.group .dot{width:-webkit-max-content;width:max-content;min-width:64px;max-width:96px;min-height:34px;height:auto;margin-top:3px;border-radius:50%;padding:4px 12px;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1.2;text-align:center;white-space:normal;background:#efe0c4}
+.pc.enter{opacity:0}
 .pc.lie .dot{width:56px;height:30px;margin:5px 0}
 .pc .lb{margin-top:3px;font-size:12px;line-height:1.25;padding:1px 6px;border-radius:7px;background:rgba(255,250,240,.9);white-space:nowrap}
 .pc .tag{margin-top:2px;font-size:11px;padding:0 5px;border-radius:4px;background:#e6dac4;border:1px solid #8d7a5f;white-space:nowrap}
@@ -527,16 +528,16 @@ const FLOWS=[
   {age:9.9,when:st=>st.hari!=='分けた',text:'雪どけの前に、ばあちゃんは目を覚まさなかった。骨の針は、姉がもらった。',rm:['baachan'],cmp:true},
   {age:11.3,when:st=>st.yomo==='入れた',text:'川向こうの子は、春になっても帰らなかった。名を、ヨモといった。',set:{yomoName:true},ren:{kawako:'ヨモ'},cmp:true},
   {age:15.4,text:'兄が、川下の火の娘と火を一つにした。'},
-  {age:17.5,text:'秋、セリは川下の若者と火を一つにした。',ev:'role',ren:{wakamono:'夫'},cmp:true},
-  {age:19.3,ev:'role'},
-  {age:21.05,text:'息子が生まれた。',cmp:true},
-  {age:21.5,when:st=>st.kaya==='置いていった',text:'秋に岩屋へ戻ると、カヤばあの寝床は冷たかった。',cmp:true},
-  {age:22.6,when:st=>st.kaya==='連れていった',text:'カヤばあは川原で二度目の夏を越し、孫に罠の結び方を教えて死んだ。',cmp:true},
+  {age:17.5,text:'秋、セリは川下の若者と火を一つにした。',ev:'role',ren:{wakamono:'夫'},pc:{id:'otto',label:'夫',alias:'wakamono'},cmp:true},
+  {age:19.3,ev:'role',pc:{id:'musume',label:'娘'},cmp:true},
+  {age:21.05,text:'息子が生まれた。',pc:{id:'musuko',label:'息子'},cmp:true},
+  {age:21.5,when:st=>st.kaya==='置いていった',text:'秋に岩屋へ戻ると、カヤばあの寝床は冷たかった。',rm:['kaya'],cmp:true},
+  {age:22.6,when:st=>st.kaya==='連れていった',text:'カヤばあは川原で二度目の夏を越し、孫に罠の結び方を教えて死んだ。',rm:['kaya'],cmp:true},
   {age:25.95,ev:'kizami25',text:st=>KIZAMI25(st).text,cmp:true},
-  {age:27.05,text:'末の子が生まれた。'},
-  {age:28.8,text:'末の子は、二度目の冬を越せなかった。',ev:'loss'},
+  {age:27.05,text:'末の子が生まれた。',pc:{id:'suenoko',label:'末の子'}},
+  {age:28.8,text:'末の子は、二度目の冬を越せなかった。',ev:'loss',rm:['suenoko']},
   {age:29.95,text:'雪の深い夜、母は眠ったまま死んだ。',rm:['haha']},
-  {age:30.4,text:'下の子が生まれた。'},
+  {age:30.4,text:'下の子が生まれた。',pc:{id:'shitanoko',label:'下の子'}},
   {age:35.4,text:'娘が、川上の火の若者と火を一つにした。'},
   {age:39.4,text:'娘に、子が生まれた。'}];
 /* ---------- 口癖（場面の型×目的） ---------- */
@@ -593,7 +594,7 @@ const SHORT={
     self:[32,'f'],pieces:[p('oba','おば',12,'f'),p('haha','母',52,'f'),p('chichi','父',85,'f'),t('hi','火',52,'b')],
     cards:[{g:'家',face:'この子を温めていたい'},{g:'認',face:'女たちに遅れを取りたくない'},{g:'生',face:'わたしも、少し眠りたい'}],
     mutter:'冬は、まだ長い',to:'self',pick:'家',result:'母は、ユタを毛皮ごと胸に入れて眠った。'},
-  lateFlows:[{age:1.5,text:'春が来た。ユタは、おばの指をつかんで立った。'},{age:1.83,text:'二度目の冬の入り口。ユタは熱を出した。'}],
+  lateFlows:[{age:1.5,text:'春が来た。ユタは、おばの指をつかんで立った。'},{age:1.83,text:'二度目の冬の入り口。ユタは熱を出した。',scene:['iwaya','冬']}],
   face:{haha:'母の顔が、近くにあった。',chichi:'父の顔が、近くにあった。',oba:'おばの顔が、近くにあった。'},
   left:{haha:{who:'母',text:'「よく笑う子だった。」'},chichi:{who:'父',text:'「春になったら、網を見せてやるはずだった。」'},oba:{who:'おば',text:'「抱かせてもらってばかりだった。」'}},
   history:'その冬、熱の病が川下の火をめぐり、幼い子が何人も死んだという。'};
@@ -679,11 +680,12 @@ function newG(life,tm,base){
 
 /* ---------- 毎フレーム ---------- */
 let LAST_AGE_SHOWN=-1;
+let OBS_FLOW=false;   // 観察の流れの間だけ、季節ごとに地形の帯が替わる
 function tick(dt){
   if(G.timing){if(G.inQ)G.qSec+=dt;else G.playSec+=dt;}
   if(SPD>0&&G.age<AGECAP)G.age=Math.min(AGECAP,G.age+SPD*dt);
   if(G.obsOn&&G.gazeId){G.gaze[G.gazeId]=(G.gaze[G.gazeId]||0)+dt;}
-  if(G.obsOn&&!PC_OWNER&&SPD>0)obsTerrain();
+  if(G.obsOn&&OBS_FLOW&&!PC_OWNER&&SPD>0)obsTerrain();
   if(G.obsOn&&G.gazeId&&!G.gazeHalf&&G.age>=1.5&&G.life==='main'){G.gazeHalf=true;gazeMutter(G.gazeId);}
   const a=Math.floor(G.age+1e-9);if(a!==LAST_AGE_SHOWN){LAST_AGE_SHOWN=a;refreshSelf();}
 }
@@ -711,30 +713,44 @@ let STAGE=null;           // いま並んでいる場面の駒の定義
 const PIECE_Y={f:0.72,b:0.42,far:0.27};
 let TAP=null;             // 駒を押した時の受け手
 function stageSize(){const r=$('#stage').getBoundingClientRect();return {w:r.width||360,h:r.height||300};}
+// 駒の輪の中心（舞台の中の座標）。描かれていればその位置、なければ定義の位置
 function pieceXY(id){
   if(!STAGE)return null;
+  const el=pieceEl(id);
+  if(el){
+    const d=el.querySelector('.dot');const sr=$('#stage').getBoundingClientRect();const r=d?d.getBoundingClientRect():null;
+    if(r&&sr.width&&r.width)return {x:r.left+r.width/2-sr.left,y:r.top+r.height/2-sr.top};
+  }
   const s=stageSize();
   if(id==='self'){return {x:STAGE.self[0]/100*s.w,y:PIECE_Y[STAGE.self[1]]*s.h};}
   const pc=STAGE.list.find(q=>q.id===id);if(!pc)return null;
   return {x:pc.x/100*s.w,y:PIECE_Y[pc.d]*s.h};
 }
+function makePiece(q,st,sc){
+  const label=q.lab?q.lab(st):(q.id==='kawako'&&st.yomoName&&G.life!=='short'?'ヨモ':q.label);
+  const b=document.createElement('button');
+  b.className='pc '+(q.k==='t'?'thing':q.k==='g'?'group':'person')+(q.d==='b'?' back':q.d==='far'?' far':'')+(q.big?' bigp':'')+(q.lie?' lie':'');
+  b.style.left=q.x+'%';b.style.top=(PIECE_Y[q.d]*100)+'%';b.dataset.id=q.id;b.dataset.label=label;
+  b.innerHTML=q.k==='g'?'<span class="dot">'+esc(label)+'</span>':'<span class="dot"></span><span class="lb">'+esc(label)+'</span>';
+  const tag=q.tag?q.tag(st):null;if(tag)b.insertAdjacentHTML('beforeend','<span class="tag">'+esc(tag)+'</span>');
+  b.addEventListener('click',()=>{if(!q.noTouch&&TAP)TAP(q.id,b);});
+  return b;
+}
+// 舞台の端からはみ出す駒を内側へ寄せる（狭い画面の保険）
+function fitPiece(el){
+  const sr=$('#stage').getBoundingClientRect();if(!sr.width)return;
+  const r=el.getBoundingClientRect();let dx=0;
+  if(r.left<sr.left+2)dx=sr.left+2-r.left;else if(r.right>sr.right-2)dx=sr.right-2-r.right;
+  if(dx){const cur=el.style.left.indexOf('%')>0?parseFloat(el.style.left)/100*sr.width:parseFloat(el.style.left);el.style.left=(cur+dx)+'px';}
+}
+function fitPieces(){document.querySelectorAll('#pieces .pc').forEach(fitPiece);}
 function renderStage(sc,opt){
   opt=opt||{};
   const box=$('#pieces');box.innerHTML='';$('#bubbles').innerHTML='';
   const st=G.st;
   const list=(sc.pieces||[]).filter(q=>!q.when||q.when(st));
   STAGE={id:sc.id,self:sc.self||[50,'f'],list,selfLie:!!sc.selfLie};
-  for(const q of list){
-    const label=q.lab?q.lab(st):(q.id==='kawako'&&st.yomoName&&G.life!=='short'&&sc.id!=='S08'?'ヨモ':q.label);
-    const b=document.createElement('button');
-    b.className='pc '+(q.k==='t'?'thing':q.k==='g'?'group':'person')+(q.d==='b'?' back':q.d==='far'?' far':'')+(q.big?' bigp':'')+(q.lie?' lie':'');
-    b.style.left=q.x+'%';b.style.top=(PIECE_Y[q.d]*100)+'%';b.dataset.id=q.id;b.dataset.label=label;
-    b.innerHTML=q.k==='g'?'<span class="dot">'+esc(label)+'</span>':'<span class="dot"></span><span class="lb">'+esc(label)+'</span>';
-    const tag=q.tag?q.tag(st):null;if(tag)b.insertAdjacentHTML('beforeend','<span class="tag">'+esc(tag)+'</span>');
-    b.addEventListener('click',()=>{if(!q.noTouch&&TAP)TAP(q.id,b);});
-    box.appendChild(b);
-    if(q.face)setWedge(q.id,q.face);
-  }
+  for(const q of list)box.appendChild(makePiece(q,st,sc));
   // 本人の駒
   const me=document.createElement('button');
   me.className='pc person self'+(STAGE.self[1]==='b'?' back':'')+(sc.selfLie?' lie':'');
@@ -744,14 +760,35 @@ function renderStage(sc,opt){
   if(hariHere)me.insertAdjacentHTML('beforeend','<span class="tag">骨の針</span>');
   me.addEventListener('click',()=>{if(TAP)TAP('self',me);});
   box.appendChild(me);
+  fitPieces();
+  // 駒どうしの決まった向き（S11 のヨモ→川向こうの女たち）。全部置いてから向ける
+  for(const q of list)if(q.face)setWedge(q.id,q.face,true);
   if(G.gazeId){markGaze();setWedge('self',G.gazeId);}
 }
 function pieceEl(id){return document.querySelector('#pieces .pc[data-id="'+id+'"]');}
-function removePiece(id){const el=pieceEl(id);if(el)el.remove();if(STAGE)STAGE.list=STAGE.list.filter(q=>q.id!==id);}
+function removePiece(id){
+  const el=pieceEl(id);
+  if(el){el.removeAttribute('data-id');el.style.pointerEvents='none';el.classList.add('enter');setTimeout(()=>el.remove(),650);}
+  if(STAGE)STAGE.list=STAGE.list.filter(q=>q.id!==id);
+}
+// 流れの中で駒が増える（生まれた子・火を一つにした夫）。奥の段の、本人の近くの空いた所に置く
+function addFlowPiece(q){
+  if(!STAGE||pieceEl(q.id)||(q.alias&&pieceEl(q.alias)))return;
+  const xs=STAGE.list.filter(o=>o.d==='b').map(o=>o.x);
+  const sx=STAGE.self[0];
+  const cands=[sx-14,sx+14,sx-26,sx+26,sx-38,sx+38,50,10,90];
+  let x=cands.find(c=>c>=8&&c<=92&&xs.every(v=>Math.abs(v-c)>=13));
+  if(x==null)x=clamp(sx+14,8,92);
+  const spec=Object.assign({k:'p',d:'b'},q,{x});
+  STAGE.list.push(spec);
+  const b=makePiece(spec,G.st,null);b.classList.add('enter');
+  $('#pieces').appendChild(b);fitPiece(b);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.remove('enter')));
+}
 function renamePiece(id,label){const el=pieceEl(id);if(!el)return;el.dataset.label=label;const lb=el.querySelector('.lb')||el.querySelector('.dot');if(lb)lb.textContent=label;}
 function addSelfTag(text){const me=pieceEl('self');if(me&&!me.querySelector('.tag'))me.insertAdjacentHTML('beforeend','<span class="tag">'+esc(text)+'</span>');}
 /* 体の向き（くさび） */
-function setWedge(fromId,target){
+function setWedge(fromId,target,fixed){
   const el=pieceEl(fromId);if(!el)return;
   let w=el.querySelector('.wedge');
   if(target==null){if(w)w.remove();return;}
@@ -761,10 +798,10 @@ function setWedge(fromId,target){
   if(!a||!pts.length){if(w)w.remove();return;}
   const bx=pts.reduce((s,p)=>s+p.x,0)/pts.length,by=pts.reduce((s,p)=>s+p.y,0)/pts.length;
   const ang=Math.atan2(by-a.y,bx-a.x)*180/Math.PI;
-  if(!w){w=document.createElement('span');w.className='wedge';w.innerHTML='<i>▸</i>';el.querySelector('.dot').appendChild(w);}
+  if(!w){w=document.createElement('span');w.className='wedge'+(fixed?' fixed':'');w.innerHTML='<i>▸</i>';el.querySelector('.dot').appendChild(w);}
   w.style.transform='rotate('+ang.toFixed(1)+'deg)';
 }
-function clearWedges(){document.querySelectorAll('#pieces .wedge').forEach(w=>w.remove());}
+function clearWedges(){document.querySelectorAll('#pieces .wedge:not(.fixed)').forEach(w=>w.remove());}
 /* 吹き出し */
 function bubble(id,text,sec,tok){
   const xy=pieceXY(id);if(!xy||!text)return null;
@@ -940,7 +977,7 @@ function bandCards(faces,opt){
   faces.forEach((f,i)=>{
     const b=document.createElement('button');b.className='card'+(opt.locked?' locked':'');b.textContent=f;
     b.addEventListener('click',()=>{
-      if(opt.locked){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
+      if(opt.locked){if(opt.onTap)opt.onTap(i);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
       if(done)return;done=true;b.classList.add('chosen');els.forEach(e=>e.disabled=true);resolve({kind:'press',idx:i});
     });
     band.appendChild(b);els.push(b);
@@ -998,13 +1035,17 @@ async function runFlow(a,b,rate,lines,opt){
     const txt=typeof f.text==='function'?f.text(G.st):f.text;
     const showIt=txt&&(!cmp||f.cmp);
     if(showIt&&CLK.t<lineEnd){SPD=0;await wait(lineEnd-CLK.t);SPD=rate;}
-    // 出来事と駒の出入り
+    // 出来事（見比べでも必ず効く）と駒の出入り（見比べでは、出す一行のものだけ）
     if(f.set)Object.assign(G.st,f.set);
     if(f.ev)applyEvent(f);
-    if(f.rm)f.rm.forEach(removePiece);
-    if(f.ren)for(const id in f.ren)renamePiece(id,f.ren[id]);
-    if(f.hariTag)addSelfTag('骨の針');
+    if(!cmp||f.cmp){
+      if(f.rm)f.rm.forEach(removePiece);
+      if(f.ren)for(const id in f.ren)renamePiece(id,f.ren[id]);
+      if(f.pc)addFlowPiece(f.pc);
+      if(f.hariTag)addSelfTag('骨の針');
+    }
     if(f.add&&STAGE&&opt.stageSpec)renderStage(opt.stageSpec);
+    if(f.scene){OBS_FLOW=false;setTerrain(f.scene[0],f.scene[1],false);}
     if(f.wordsFirst&&!G.wordsShown){updateLevels();G.words=wordsNow();G.wordsShown=true;}
     refreshSelf();
     if(showIt){setTop(txt,'flow');lineEnd=CLK.t+2.5;}
@@ -1064,8 +1105,9 @@ function keepGazeOnStage(){
 // 観察の流れ（0.5年/秒）
 async function observeTo(a,b,flows,spec,min){
   renderStage(spec);CUR_STAGE_ID=spec.id;keepGazeOnStage();bandClear();
-  G.obsOn=true;TAP=gazeTap;
+  G.obsOn=true;TAP=gazeTap;OBS_FLOW=true;
   await runFlow(a,b,SPEED.obs,flows,{stageSpec:spec,noWords:true,min:min});
+  OBS_FLOW=false;
 }
 
 /* =====================================================================
@@ -1095,15 +1137,32 @@ async function parentScene(sc,opt){
   PC_OWNER=sc.owner;PC_MUTTER=sc.mutter;
   await wait(1.0);
   const win=winSec(0,'parentCard');
-  bandCards(sc.cards.map(c=>c.face),{locked:true});
+  const faces=sc.cards.map(c=>c.face);
+  // 押せない札でも、窓が閉じる前に押したかを記録する（押した札の動きは変えない。揺れるだけ）
+  const t0=CLK.t,longW=!!(P&&P.long);let tap=null,closed=false;
+  bandCards(faces,{locked:true,onTap:i=>{if(!closed&&!tap&&CLK.t-t0<win)tap={idx:i,t:CLK.t-t0};}});
   later(1.0,()=>{bubble(sc.owner,sc.mutter,win-1.2,tok);setWedge(sc.owner,sc.to);},tok);
   later(win-3,fadeBand,tok);
   await wait(win);
+  closed=true;
   newTok();PC_OWNER=null;PC_MUTTER=null;
   clearBubbles();setWedge(sc.owner,null);if(G.gazeId)setWedge('self',G.gazeId);
   const res=typeof sc.result==='function'?sc.result(G.st):sc.result;
+  if(G.life!=='short')recordLocked(sc,tap,longW,res);
   await showResult(res,null);
   SPD=0;
+}
+// 押せない札の場面の記録（S02・S03・S23）。選ばれた札はその人の札（sc.pick）、押した札は別に残す
+function recordLocked(sc,tap,longW,res){
+  const pick=sc.cards.find(c=>c.g===sc.pick)||sc.cards[0];
+  const how=tap?'押した':'窓切れ';
+  const rec={id:sc.id,age:Math.floor(sc.age),line10:sceneLine(sc).slice(0,10),how,t:tap?Math.round(tap.t*10)/10:null,
+    face:pick.face,goal:pick.g,tapped:tap?sc.cards[tap.idx].face:null,locked:true,again:RESUME_STEP===G.step,
+    hes:false,rel:false,say:false,unk:false,long:longW,desire:null,result:res};
+  G.rec.push(rec);
+  P.pressLog.push({life:G.life,id:sc.id,how,t:rec.t,goal:pick.g,face:pick.face,tapped:rec.tapped,locked:true,at:new Date().toISOString()});
+  if(P.pressLog.length>400)P.pressLog.splice(0,P.pressLog.length-400);
+  save();
 }
 // 観察期（S01〜S03）
 async function obsStep(){
@@ -1150,7 +1209,7 @@ async function cardScene(sc){
   if(as)later(0.3,()=>bubble(as.who,as.text,1.5),tok);
   await wait(1.0);
   const cards=shownCards(sc);const ev=evaluate(sc,cards);
-  const win=winSec(cards.length,sc.kind);const t0=CLK.t;let closed=false;
+  const win=winSec(cards.length,sc.kind);const t0=CLK.t;let closed=false;const longW=!!P.long;
   const pr=bandCards(cards.map(c=>c.face));
   later(1.0,()=>{
     if(closed)return;
@@ -1179,10 +1238,11 @@ async function cardScene(sc){
   if(r.kind==='press'&&sc.type)setRule(sc.type,card.g);
   Object.assign(G.st,card.fx||{},(G.tm==='A'?card.fxA:card.fxB)||{});
   const rec={id:sc.id,age:Math.floor(sc.age),line10:sceneLine(sc).slice(0,10),how,t:r.kind==='press'||r.kind==='auto'?Math.round(pressT*10)/10:null,
-    face:card.face,goal:card.g,hes:ev.hes,rel,say:false,unk:false,long:!!P.long,desire:ev.hes?null:ev.best.face};
+    face:card.face,goal:card.g,hes:ev.hes,rel,say:false,unk:false,long:longW,desire:ev.hes?null:ev.best.face,
+    again:RESUME_STEP===G.step};
   G.rec.push(rec);
   // 押した瞬間の記録（端末の中）
-  P.pressLog.push({life:G.life,id:sc.id,how,t:rec.t,goal:card.g,face:card.face,at:new Date().toISOString()});
+  P.pressLog.push({life:G.life,id:sc.id,how,t:rec.t,goal:card.g,face:card.face,again:rec.again,at:new Date().toISOString()});
   if(P.pressLog.length>400)P.pressLog.splice(0,P.pressLog.length-400);
   save();
   // 確かめモード：窓が閉じた直後、光景の一行の前に問う
@@ -1190,7 +1250,9 @@ async function cardScene(sc){
   if(sc.id==='S08'&&G.st.yomo==='名を聞いた')renamePiece('kawako','ヨモ');
   const text=resultText(sc,card,rel);
   rec.result=text;
-  await showResult(text,sayParts(sc,card,before,rel),()=>{rec.say=true;});
+  // 窓が閉じた直後に札のあった所を押すと、その押しは光景の一行に当たる。言い分を開くまでの秒を残し、一覧で「閉じた直後に押した」と分かるようにする
+  const resT=CLK.t;
+  await showResult(text,sayParts(sc,card,before,rel),()=>{rec.say=true;if(rec.sayT==null)rec.sayT=Math.round((CLK.t-resT)*10)/10;});
   if(sc.after&&sc.after.when(G.st)){setTop(sc.after.text,'flow');await wait(2);}
   SPD=0;
 }
@@ -1241,8 +1303,12 @@ function askWhat(n){
     skip.addEventListener('click',()=>{ta.blur();res('');});
   });
 }
+// 問いの間、上の帯（場面の一行）を隠す。「どこで」の答えが一行にそのまま書いてあるため（SAGAT の、止めて表示を伏せて問う形）。
+// 舞台の駒は「誰が」で押すので残す。隠さない形に戻すなら false に。
+const PROBE_HIDE_TOP=true;
 async function runProbe(sc,how){
   G.inQ=true;const sp=SPD;SPD=0;
+  if(PROBE_HIDE_TOP)$('#topText').style.visibility='hidden';
   const rec={n:sc.probe.n,id:sc.id,age:Math.floor(sc.age),how};
   let t=performance.now();
   const w=await askWho(rec.n);rec.who=w.label;rec.whoId=w.id;rec.whoSec=Math.round((performance.now()-t)/100)/10;
@@ -1250,7 +1316,11 @@ async function runProbe(sc,how){
   rec.where=await askWhere(rec.n,sc.probe.where);rec.whereSec=Math.round((performance.now()-t)/100)/10;
   t=performance.now();
   rec.what=await askWhat(rec.n);rec.whatSec=Math.round((performance.now()-t)/100)/10;
-  G.probe.push(rec);save();
+  G.probe.push(rec);
+  // 控え：答えた瞬間に端末の中へ（再読み込みで場面がやり直しになっても、答えは消えない）
+  if(!P.probeLog)P.probeLog=[];P.probeLog.push(Object.assign({at:new Date().toISOString()},rec));
+  save();
+  $('#topText').style.visibility='';
   G.inQ=false;SPD=sp;bandClear();
 }
 
@@ -1297,7 +1367,8 @@ async function deathStep(){
   veil(1,'');await wait(2);
 }
 /* ---------- 1人目の終わり ---------- */
-function rowsOf(g){return g.rec.map(r=>({id:r.id,age:r.age,line10:r.line10,how:r.how,t:r.t,face:r.face,hes:r.hes,rel:r.rel,say:r.say,unk:false,long:r.long,result:r.result}));}
+function rowsOf(g){return g.rec.map(r=>({id:r.id,age:r.age,line10:r.line10,how:r.how,t:r.t,face:r.face,hes:r.hes,rel:r.rel,say:r.say,unk:false,long:r.long,result:r.result,
+  locked:!!r.locked,tapped:r.tapped||null,sayT:r.sayT!=null?r.sayT:null,again:!!r.again}));}
 async function endMain(){
   G.timing=false;
   P.first={head:SCRIPT.DEATH.head,mode:G.mode,long:!!P.long,
@@ -1378,6 +1449,7 @@ function stepsFor(life){
   return L;
 }
 let RUNNING=false;
+let RESUME_STEP=-1; // 「続きから」で始め直した手順の番号。その手順の中の札の記録に「やり直し」の印をつける
 async function runLife(){
   if(RUNNING)return;RUNNING=true;
   show('play');refreshKnob();refreshSelf();
@@ -1402,7 +1474,18 @@ function winLabel(rows){
   const n=rows.filter(r=>r.long).length;
   return n===0?UI.knobStd:n===rows.length?UI.knobLong:UI.knobStd+'と長い（長い '+n+'場面）';
 }
-function howCell(r){return esc(r.how)+(r.t!=null?' '+r.t+'秒':'');}
+function howCell(r){
+  let s=esc(r.how)+(r.t!=null?' '+r.t+'秒':'');
+  if(r.locked)s+='（押せない札）';
+  if(!r.locked&&r.how==='窓切れ'&&r.sayT!=null&&r.sayT<1)s+='（閉じた直後 '+r.sayT+'秒に押した）';
+  if(r.again)s+='・続きからやり直し';
+  return s;
+}
+function faceCell(r){
+  let s=esc(r.face)+(r.rel?'（渋々）':'');
+  if(r.locked&&r.tapped&&r.tapped!==r.face)s+='（押したのは「'+esc(r.tapped)+'」）';
+  return s;
+}
 function showSummary(){
   show('summary');veil(0,'');
   const el=$('#summary');const F=P.first;let h='';
@@ -1415,10 +1498,14 @@ function showSummary(){
     h+='<h2>分かれ</h2><ul><li>川向こうの子：'+esc(F.st.yomo||'')+'</li><li>ばあちゃんの針：'+esc(F.st.hari||'')+'</li><li>カヤばあ：'+esc(F.st.kaya||'')+'</li></ul>';
     h+='<h2>札の場面</h2><table><tr><th>年</th><th>場面</th><th>押し方</th><th>選ばれた札</th><th>迷い</th><th>言い分</th><th>分からなかった</th></tr>';
     F.rows.forEach((r,i)=>{
-      h+='<tr><td>'+esc(kanji(r.age))+'</td><td>'+esc(r.line10)+'</td><td>'+howCell(r)+'</td><td>'+esc(r.face)+(r.rel?'（渋々）':'')+'</td><td>'+(r.hes?'迷う':'')+'</td><td>'+(r.say?'開いた':'')+'</td>'+
+      h+='<tr><td>'+esc(kanji(r.age))+'</td><td>'+esc(r.line10)+'</td><td>'+howCell(r)+'</td><td>'+faceCell(r)+'</td><td>'+(r.hes?'迷う':'')+'</td><td>'+(r.say?'開いた':'')+'</td>'+
          '<td><button class="unk" data-i="'+i+'">'+(r.unk?'✓':'')+'</button></td></tr>';
     });
     h+='</table>';
+    const FR=F.rows.filter(r=>!r.locked),LR=F.rows.filter(r=>r.locked);
+    const nPress=FR.filter(r=>r.how==='押した').length,nAuto=FR.filter(r=>r.how==='まかせた').length,nExp=FR.filter(r=>r.how==='窓切れ').length;
+    h+='<p class="meta">押した '+nPress+'・まかせた '+nAuto+'・窓切れ '+nExp+'／言い分を開いた '+FR.filter(r=>r.say).length+'場面'+
+       (LR.length?'／押せない札 '+LR.length+'場面（押した '+LR.filter(r=>r.how==='押した').length+'）':'')+'</p>';
     h+='<h2>決めごと</h2><ul>'+(F.rules.length?F.rules.map(r=>'<li>'+esc(r.type)+'：'+esc(r.kuchi||r.goal)+'（押した '+r.n+'回）</li>').join(''):'<li>なし</li>')+'</ul>';
     h+='<p>いちばん多く押した口癖：'+esc(F.topKuchi||'なし')+'</p>';
     if(F.death)h+='<h2>閉じた時</h2><p>'+esc(F.death.mirror)+'<br>'+esc(F.death.first)+'<br>'+esc(F.death.second)+'<br>'+esc(F.death.history)+'</p>';
@@ -1432,7 +1519,7 @@ function showSummary(){
   if(P.trial){
     const T=P.trial;
     h+='<h2>試し</h2><table><tr><th>年</th><th>場面</th><th>押し方</th><th>選ばれた札</th><th>迷い</th></tr>';
-    T.rows.forEach(r=>{h+='<tr><td>'+esc(kanji(r.age))+'</td><td>'+esc(r.line10)+'</td><td>'+howCell(r)+'</td><td>'+esc(r.face)+(r.rel?'（渋々）':'')+'</td><td>'+(r.hes?'迷う':'')+'</td></tr>';});
+    T.rows.forEach(r=>{h+='<tr><td>'+esc(kanji(r.age))+'</td><td>'+esc(r.line10)+'</td><td>'+howCell(r)+'</td><td>'+faceCell(r)+'</td><td>'+(r.hes?'迷う':'')+'</td></tr>';});
     h+='</table><p>川向こうの子：'+esc(T.st.yomo||'')+'・ばあちゃんの針：'+esc(T.st.hari||'')+'・カヤばあ：'+esc(T.st.kaya||'')+'</p>';
     h+='<p>言葉：'+esc(T.wordsBirth.join('・'))+' → '+esc(T.wordsEnd.join('・'))+'</p>';
     if(T.death)h+='<p class="meta">'+esc(T.death.first)+'<br>'+esc(T.death.second)+'</p>';
@@ -1463,7 +1550,8 @@ function renderStart(){
   show('start');
 }
 function resetView(){
-  CUR_STAGE_ID=null;LAST_AGE_SHOWN=-1;CUR_TERRAIN='';TAP=null;PC_OWNER=null;SPD=0;AGECAP=999;
+  CUR_STAGE_ID=null;LAST_AGE_SHOWN=-1;CUR_TERRAIN='';TAP=null;PC_OWNER=null;SPD=0;AGECAP=999;OBS_FLOW=false;RESUME_STEP=-1;
+  $('#topText').style.visibility='';
   $('#stage').classList.remove('bed','blur');$('#vig').classList.remove('on');hideMemo();
   bandClear();clearBubbles();setTop('');veil(0,'');
 }
@@ -1476,6 +1564,7 @@ function continueGame(){
   if(P.cur.life==='summary'){showSummary();return;}
   resetView();
   G=clone(P.cur.snap);G.obsOn=false;G.gazeId=null;G.inQ=false;G.timing=true;
+  RESUME_STEP=G.step;
   runLife();
 }
 function startCmp(){

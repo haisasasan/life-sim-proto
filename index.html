@@ -20,15 +20,17 @@ textarea{font:inherit;-webkit-user-select:text;user-select:text}
 #play{flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #top{flex:0 0 auto;min-height:15vh;display:flex;align-items:center;justify-content:center;padding:10px 16px;text-align:center;font-size:17px;line-height:1.55}
 #topText{transition:opacity .4s}
+#topText.key{font-weight:600;color:#2a241d}
 #topText.dim{opacity:.45}
 #topText.flow{color:#4a3c2e}
 #stageWrap{position:relative;flex:1 1 45vh;min-height:210px;overflow:hidden}
-#stage{position:absolute;inset:0;transition:transform 1s,filter 1s}
+#stage{position:absolute;inset:0;transition:transform 1s,filter 1s,opacity .4s}
+#stage.swap{opacity:0}
 #stage.blur{filter:blur(3px)}
 #stage.bed{transform:translateY(6%)}
 #vig{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 45%,rgba(20,14,8,.75) 100%)}
 #vig.on{opacity:1}
-#terrain{position:absolute;inset:0;transition:background 1s}
+#terrain{position:absolute;inset:0;transition:background 1s,filter .6s}
 #terrain::after{content:"";position:absolute;pointer-events:none}
 #season{position:absolute;left:0;right:0;top:0;height:5px;transition:background 1s}
 #pieces{position:absolute;inset:0}
@@ -49,46 +51,79 @@ textarea{font:inherit;-webkit-user-select:text;user-select:text}
 .t-mori_oku::after{left:8%;top:14%;width:8px;height:8px;border-radius:50%;background:#f0b860;box-shadow:0 0 10px 4px rgba(240,184,96,.6)}
 .t-yuki_michi{background:linear-gradient(#dfe4e8 0 36%,#a9b1b8 36% 44%,#f2f4f6 44% 100%)}
 .night{filter:brightness(.55)}
-/* pieces */
-.pc{position:absolute;transform:translate(-50%,-20px);transform-origin:50% 20px;display:flex;flex-direction:column;align-items:center;min-width:48px;min-height:48px;padding:0 2px;transition:opacity .6s}
-.pc.back{transform:translate(-50%,-20px) scale(.78);opacity:.9;min-width:58px;min-height:58px}
-.pc.far{transform:translate(-50%,-20px) scale(.6);opacity:.85;min-width:74px;min-height:74px}
-.pc.bigp{transform:translate(-50%,-20px) scale(1.35)}
+/* 札の窓の間：舞台を落とし、本人と札の「体」の駒だけを残す（見せ方の直し 2026-12-10） */
+#stage.decide #terrain{filter:brightness(.62) saturate(.8)}
+#stage.decide #terrain.night{filter:brightness(.4) saturate(.8)}
+#stage.decide .pc:not(.self):not(.focus):not(.gaze){opacity:.38}
+/* 場面の始め：本人が先に出て、ほかの駒が後から入る */
+#pieces.intro .pc:not(.self){opacity:0}
+/* pieces：大きさは輪（.dot）だけで変え、呼び名の文字は縮めない */
+.pc{position:absolute;transform:translate(-50%,-20px);display:flex;flex-direction:column;align-items:center;min-width:48px;min-height:48px;padding:0 2px;transition:opacity .6s}
+.pc.back{opacity:.92}
+.pc.far{opacity:.88}
 .pc .dot{position:relative;width:40px;height:40px;border-radius:50%;background:#f3e6cf;border:2px solid #5b4630}
+.pc.back .dot{transform:scale(.8)}
+.pc.far .dot{transform:scale(.62)}
+.pc.bigp .dot{transform:scale(1.3)}
 .pc.thing .dot{width:24px;height:24px;margin:8px 0;border-radius:5px;background:#d9cbb0;border-color:#6b5a44}
-.pc.group .dot{width:-webkit-max-content;width:max-content;min-width:64px;max-width:96px;min-height:34px;height:auto;margin-top:3px;border-radius:50%;padding:4px 12px;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1.2;text-align:center;white-space:normal;background:#efe0c4}
+.pc.group .dot{width:-webkit-max-content;width:max-content;min-width:64px;max-width:96px;min-height:34px;height:auto;margin-top:3px;border-radius:50%;padding:4px 12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;line-height:1.2;text-align:center;white-space:normal;background:#efe0c4}
+.pc.group.back .dot,.pc.group.far .dot{transform:none;font-size:11px;padding:3px 9px;min-height:28px;max-width:88px}
+/* 家の者（暖かい色）とほかの人（冷たい色）。呼び名と重ねて見分けやすく */
+.pc.kin .dot{background:#f7e3c3;border-color:#6e4a26}
+.pc.other .dot{background:#dfe5ea;border-color:#4f5f6b}
 .pc.enter{opacity:0}
 .pc.lie .dot{width:56px;height:30px;margin:5px 0}
-.pc .lb{margin-top:3px;font-size:12px;line-height:1.25;padding:1px 6px;border-radius:7px;background:rgba(255,250,240,.9);white-space:nowrap}
+.pc .lb{margin-top:2px;font-size:13px;font-weight:600;color:#2a241d;line-height:1.25;padding:1px 6px;border-radius:7px;background:rgba(255,250,240,.95);white-space:nowrap}
+.pc.back .lb,.pc.far .lb{font-size:12px;margin-top:0}
+.pc.thing .lb{font-size:12px;font-weight:400;color:#4a3c2e}
+.pc.thing.back .lb,.pc.thing.far .lb{font-size:11px}
 .pc .tag{margin-top:2px;font-size:11px;padding:0 5px;border-radius:4px;background:#e6dac4;border:1px solid #8d7a5f;white-space:nowrap}
-.pc.self .dot{border:3px solid #b5462a;box-shadow:0 0 0 3px rgba(255,246,236,.8),0 0 0 5px #b5462a}
+/* 本人（セリ）：塗りの朱の輪、白抜きの名札。本人の列の名と同じ色 */
+.pc.self .dot{width:46px;height:46px;background:#d4683f;border:3px solid #fff4e6;box-shadow:0 0 0 3px #a83a1e,0 2px 8px rgba(0,0,0,.35)}
+.pc.self.back .dot{transform:scale(.9)}
+.pc.self.lie .dot{width:60px;height:34px;margin:3px 0}
+.pc.self .lb{font-size:14px;font-weight:700;color:#fff;background:#a83a1e;padding:1px 9px}
+.pc.self.back .lb{font-size:13px}
+.pc.self .dot::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #ffcfb4;opacity:0;pointer-events:none}
+.pc.self.hello .dot::after{animation:hello 1.2s ease-out 2}
+@keyframes hello{0%{transform:scale(.9);opacity:.95}100%{transform:scale(1.9);opacity:0}}
 .pc.gaze .dot{outline:2px dashed #fff8e8;outline-offset:4px}
 .pc.pick .dot{outline:3px solid #2a7ab5;outline-offset:4px}
 .wedge{position:absolute;left:50%;top:50%;width:0;height:0;transition:transform .45s;pointer-events:none}
-.wedge i{position:absolute;left:23px;top:-12px;font-style:normal;font-size:20px;line-height:24px;color:#b5462a;text-shadow:0 0 3px #fff}
+.wedge i{position:absolute;left:23px;top:-12px;font-style:normal;font-size:20px;line-height:24px;color:#a83a1e;text-shadow:0 0 3px #fff}
+.pc.self .wedge i{left:28px}
 .bub{position:absolute;transform:translate(-50%,-100%);background:#fffdf8;border:1px solid #8d7a5f;border-radius:10px;padding:5px 10px;font-size:14px;line-height:1.35;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25);opacity:0;transition:opacity .3s}
 .bub.on{opacity:1}
 .bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:#fffdf8;border-bottom:0}
-.bub.self{background:#fff4ea;border-color:#b5462a}
+.bub.self{background:#fff4ea;border-color:#a83a1e;border-width:2px}
 /* self row */
-#selfRow{flex:0 0 auto;min-height:6vh;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:6px 12px;background:#e4dacb;font-size:14px;line-height:1.4}
-#selfName{font-weight:600;white-space:nowrap}
+#selfRow{flex:0 0 auto;min-height:6vh;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:6px 12px;background:#e4dacb;font-size:14px;line-height:1.4;transition:opacity .6s}
+#selfRow.quiet{opacity:.55}
+#selfName{font-weight:700;white-space:nowrap;color:#fff;background:#a83a1e;border-radius:7px;padding:0 8px}
+#selfName:empty{display:none}
 #selfWords{white-space:nowrap}
 #selfKizami span{display:inline-block;margin-right:4px;padding:0 6px;border:1px solid #8d7a5f;border-radius:4px;font-size:12px}
 #houseRow{margin-left:auto;white-space:nowrap;color:#4a3c2e;font-size:13px}
 /* band */
-#band{flex:0 0 auto;min-height:28vh;max-height:46vh;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:7px}
+#band{flex:0 0 auto;min-height:28vh;max-height:46vh;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:7px;transition:background .5s,box-shadow .5s}
+/* 札が出ている間の帯：本人の色の線で「セリの札」と結ぶ */
+#band.deciding{background:#f8f1e6;box-shadow:inset 0 3px 0 #c4532f}
 .card{display:block;width:100%;min-height:56px;border:2px solid #5b4630;border-radius:12px;background:#fffaf2;font-size:17px;line-height:1.4;padding:8px 14px;text-align:left;transition:opacity 3s linear}
 .card.fade{opacity:.3}
 .card.locked{opacity:.5;border-style:dashed;cursor:default;transition:opacity 3s linear,transform .1s}
 .card.locked.fade{opacity:.25}
+/* 札の出方：下から1枚ずつ上がる（終わりの値は書かない＝その札の普段の濃さへ戻る） */
+.card.in,.leave.in{animation:cardIn .45s ease-out backwards;animation-delay:var(--d,0s)}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px)}}
 .card.shake{animation:shake .32s}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.card.chosen{border-color:#b5462a}
+.card.chosen{border-color:#a83a1e}
 .card:disabled{cursor:default}
 .leave{display:block;width:100%;min-height:44px;border:1px solid #a8987f;border-radius:10px;font-size:15px;color:#5b4b3a;transition:opacity 3s linear}
 .leave.fade{opacity:.3}
 .result{display:block;width:100%;min-height:56px;text-align:left;font-size:17px;line-height:1.55;padding:8px 6px;border-bottom:1px solid #cdbfa8}
+.result.in{animation:resIn .6s ease-out backwards}
+@keyframes resIn{from{opacity:0}}
 .say{font-size:15px;line-height:1.6;color:#4c4034;padding:2px 0 2px 12px;border-left:3px solid #c9b79c}
 .qhead{font-size:12px;color:#7a6a55}
 .qtext{font-size:16px;line-height:1.5}
@@ -616,7 +651,32 @@ return {S,FLOWS,KIZAMI25,KUCHI,KAKUN,SAY,WORDS,CALM,WORD_LINES,DEATH,SHORT,UI,
 const GOALV={生:[-1,-1,0],家:[0,1,-1],稼:[0,-1,0],認:[1,-1,0],知:[0,0,1],自:[1,0,1],筋:[-1,0,-1],助:[0,1,1]};
 const MEANV={耐える:[-1,0,-1],働く:[-1,0,0],蓄える:[-1,-1,0],頼る:[-1,1,0],分ける:[0,1,0],祈る:[-1,0,-1],訴える:[0,1,-1],
   取引する:[0,-1,1],学ぶ:[-1,0,1],移る:[1,0,1],賭ける:[1,-1,1],立ち向かう:[1,1,0],奪う:[1,-1,0]};
-const SPEED={obs:0.5,flow:1,slow:0.02,cmp:2};
+// 年の進み（年/秒）。2026-12-10 見せ方の直しで obs 0.5→0.3、flow 1→0.8（BUILD-NOTES 9節）
+const SPEED={obs:0.3,flow:0.8,slow:0.02,cmp:2};
+/* ---------- 間のつまみ（2026-12-10 見せ方の直し。前の値は BUILD-NOTES 9節の表） ----------
+   消えてゆく文の置き時間＝ base ＋ 字数／cps（下限・上限つき）。日本語字幕の目安「1秒4字」に近い速さ
+   （30字で約5.8秒＝約5字/秒）。場面の一行は場面のあいだ残るので、札の前の間は「読む＋舞台を見る」分。
+   札の窓（winSec）は変えていない。 */
+const PACE={
+  cps:6, base:0.8,                      // 読む速さ（字/秒）と、目が向くまでの秒
+  leadLook:0.8, leadMin:4.5, leadMax:7.5,// 札の前の間＝一行を読む秒＋舞台を見る秒（前は一律 1.0秒）
+  asideAt:1.4, asideMin:3, asideMax:5, asideHold:1.0, // そばの人の一言（前 0.3秒に出て 1.5秒）
+  resultMin:4, resultMax:8.5,           // 光景の一行（前 2.5秒）
+  sayMin:6, sayMax:10,                  // 言い分を開いた時（前 6秒）
+  flowLineMin:3.2, flowLineMax:8,       // 流れの一行・変化の一行・結果の後の一行（前 2.5秒／2秒）
+  flowMin:2.5,                          // 流れの最短（前 1.5秒）
+  swapOut:0.4, introOthers:0.6,         // 場面の替わり目：舞台を落とす秒／本人の後にほかの駒が入るまでの秒（前 なし）
+  cardStagger:0.12,                     // 札が1枚ずつ上がる間（前 なし）
+  birthSound:2.2, birthBlur:2.6, birthHold:0.6, // 誕生（前 1.3／2.0／いまの一行 2.5）
+  awareTapMin:3, memoryMin:3.5, memoryMax:6, awareAfter:1.0, // 物心（前 押せる間 3／記憶 2／後 0.5）
+  gazeMin:2.5, gazeMax:4,               // 観察期の見た人のつぶやき（前 2秒）
+  deathIn:1.6, deathMemory:2.5, deathMirrorMin:4.5, deathWordsMin:6, deathWordsMax:10,
+  deathHistMin:6, deathHistMax:9.5, deathClose:0.8, deathBlack:2.5, // 死の場面（前 1.2／1.2／3.2／5.2／6／2）
+  outsideMin:3, outsideMax:7            // 画面の外の文（見比べの始めと終わり。前 2.5／2.2）
+};
+function chars(s){return String(s==null?'':s).replace(/[\s「」『』]/g,'').length;}
+function readSec(s,min,max){return clamp(PACE.base+chars(s)/PACE.cps,min,max);}
+function leadSec(line){return clamp(readSec(line,0,99)+PACE.leadLook,PACE.leadMin,PACE.leadMax);}
 const KEY='lifesim-proto1',VER='v1';
 const MODE=(location.hash==='#probe')?'probe':'normal';
 const SC=SCRIPT.S, UI=SCRIPT.UI;
@@ -726,10 +786,13 @@ function pieceXY(id){
   const pc=STAGE.list.find(q=>q.id===id);if(!pc)return null;
   return {x:pc.x/100*s.w,y:PIECE_Y[pc.d]*s.h};
 }
+// 家の者（本人から見た身内）。駒の色を暖かくする。ほかの人は冷たい色（物は変えない）
+const KIN=new Set(['haha','chichi','baachan','ani','ane','otouto','anitachi','nemuru','otto','musume','musuko','suenoko','shitanoko','musumeko','kora','oba']);
 function makePiece(q,st,sc){
   const label=q.lab?q.lab(st):(q.id==='kawako'&&st.yomoName&&G.life!=='short'?'ヨモ':q.label);
   const b=document.createElement('button');
-  b.className='pc '+(q.k==='t'?'thing':q.k==='g'?'group':'person')+(q.d==='b'?' back':q.d==='far'?' far':'')+(q.big?' bigp':'')+(q.lie?' lie':'');
+  const kin=q.k==='t'?'':(KIN.has(q.id)?' kin':' other');
+  b.className='pc '+(q.k==='t'?'thing':q.k==='g'?'group':'person')+kin+(q.d==='b'?' back':q.d==='far'?' far':'')+(q.big?' bigp':'')+(q.lie?' lie':'');
   b.style.left=q.x+'%';b.style.top=(PIECE_Y[q.d]*100)+'%';b.dataset.id=q.id;b.dataset.label=label;
   b.innerHTML=q.k==='g'?'<span class="dot">'+esc(label)+'</span>':'<span class="dot"></span><span class="lb">'+esc(label)+'</span>';
   const tag=q.tag?q.tag(st):null;if(tag)b.insertAdjacentHTML('beforeend','<span class="tag">'+esc(tag)+'</span>');
@@ -764,7 +827,26 @@ function renderStage(sc,opt){
   // 駒どうしの決まった向き（S11 のヨモ→川向こうの女たち）。全部置いてから向ける
   for(const q of list)if(q.face)setWedge(q.id,q.face,true);
   if(G.gazeId){markGaze();setWedge('self',G.gazeId);}
+  // 場面の始め：本人が先に光り、ほかの駒は少し遅れて入る（視点を本人に置く）
+  if(opt.intro){box.classList.add('intro');helloSelf();wait(PACE.introOthers).then(()=>box.classList.remove('intro'));}
 }
+function helloSelf(){const me=pieceEl('self');if(!me)return;me.classList.remove('hello');void me.offsetWidth;me.classList.add('hello');}
+// 場面の替わり目：舞台を落としてから入れ替え、また上げる（地形のない観察の舞台は季節の地形）
+async function swapStage(sc,opt){
+  const stg=$('#stage');
+  if($('#pieces').children.length){stg.classList.add('swap');await wait(PACE.swapOut);}
+  if(sc.terrain)setTerrain(sc.terrain,sc.season,sc.night);else obsTerrain();
+  renderStage(sc,Object.assign({intro:true},opt||{}));CUR_STAGE_ID=sc.id;
+  stg.classList.remove('swap');
+}
+// 札の窓の間：舞台を落とし、本人と ids の駒（札の「体」の向く先）だけを残す。本人の列も少し下げる
+function setDecide(on,ids){
+  $('#stage').classList.toggle('decide',!!on);
+  document.querySelectorAll('#pieces .pc').forEach(e=>e.classList.toggle('focus',!!on&&!!ids&&ids.includes(e.dataset.id)));
+  $('#selfRow').classList.toggle('quiet',!!on);
+  $('#band').classList.toggle('deciding',!!on);
+}
+function focusOf(list){const ids=[];list.forEach(t=>(Array.isArray(t)?t:[t]).forEach(x=>{if(x&&!ids.includes(x))ids.push(x);}));return ids;}
 function pieceEl(id){return document.querySelector('#pieces .pc[data-id="'+id+'"]');}
 function removePiece(id){
   const el=pieceEl(id);
@@ -974,8 +1056,11 @@ function winSec(n,kind){
 function bandCards(faces,opt){
   opt=opt||{};const band=$('#band');band.innerHTML='';
   const els=[];let done=false;let resolve;const pr=new Promise(r=>resolve=r);
+  // 札の出方（見せ方の直し）：1枚ずつ下から上がる。押せるのは出た瞬間から（窓の秒は変えない）
+  const enter=(b,i)=>{if(!opt.enter)return;b.style.setProperty('--d',(i*PACE.cardStagger).toFixed(2)+'s');b.classList.add('in');
+    b.addEventListener('animationend',()=>b.classList.remove('in'),{once:true});};
   faces.forEach((f,i)=>{
-    const b=document.createElement('button');b.className='card'+(opt.locked?' locked':'');b.textContent=f;
+    const b=document.createElement('button');b.className='card'+(opt.locked?' locked':'');b.textContent=f;enter(b,i);
     b.addEventListener('click',()=>{
       if(opt.locked){if(opt.onTap)opt.onTap(i);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
       if(done)return;done=true;b.classList.add('chosen');els.forEach(e=>e.disabled=true);resolve({kind:'press',idx:i});
@@ -983,7 +1068,7 @@ function bandCards(faces,opt){
     band.appendChild(b);els.push(b);
   });
   if(!opt.locked){
-    const l=document.createElement('button');l.className='leave';l.textContent=UI.leave;
+    const l=document.createElement('button');l.className='leave';l.textContent=UI.leave;enter(l,faces.length);
     l.addEventListener('click',()=>{if(done)return;done=true;els.forEach(e=>e.disabled=true);resolve({kind:'auto'});});
     band.appendChild(l);els.push(l);
   }
@@ -991,20 +1076,26 @@ function bandCards(faces,opt){
   return pr;
 }
 function fadeBand(){document.querySelectorAll('#band .card,#band .leave').forEach(e=>e.classList.add('fade'));}
-// 光景の一行。押すと言い分が開き、6秒まで延びる
+// 光景の一行。読める長さだけ置く（前は一律 2.5秒）。押すと言い分が開き、言い分を読める長さまで延びる（前は 6秒）
 async function showResult(text,parts,onOpen){
   const band=$('#band');band.innerHTML='';
-  const r=document.createElement('button');r.className='result';r.textContent=text;band.appendChild(r);
-  let until=CLK.t+2.5,opened=false;
+  const r=document.createElement('button');r.className='result in';r.textContent=text;band.appendChild(r);
+  let until=CLK.t+readSec(text,PACE.resultMin,PACE.resultMax),opened=false;
   if(parts&&parts.length){
     r.addEventListener('click',()=>{
       if(opened)return;opened=true;
       parts.forEach(s=>{const d=document.createElement('div');d.className='say';d.textContent='「'+s+'」';band.appendChild(d);});
-      until=Math.max(until,CLK.t+6);if(onOpen)onOpen();
+      until=Math.max(until,CLK.t+readSec(parts.join(''),PACE.sayMin,PACE.sayMax));if(onOpen)onOpen();
     });
   }
   await waitUntil(()=>CLK.t>=until);
   return opened;
+}
+// 結果の後の一行（S21 のカヤばあの孫、床の後の一行）。上の帯の場面の一行は消さず、札の帯の光景の下に足す
+async function bandLine(text){
+  const band=$('#band');const d=document.createElement('div');d.className='result in';d.textContent=text;band.appendChild(d);
+  band.scrollTop=band.scrollHeight;
+  await wait(readSec(text,PACE.flowLineMin,PACE.flowLineMax));
 }
 
 /* =====================================================================
@@ -1022,7 +1113,7 @@ function applyEvent(f){
 function flowList(a,b){
   return SCRIPT.FLOWS.filter(f=>f.age>a+1e-9&&f.age<=b+1e-9&&(!f.when||f.when(G.st)));
 }
-// a→b の年を rate 年/秒で進め、間の一行を出す。一行は1つ2.5秒、重なれば流れを延ばす
+// a→b の年を rate 年/秒で進め、間の一行を出す。一行は読める長さ（PACE.flowLine*。前は一律2.5秒）置き、重なれば流れを延ばす
 async function runFlow(a,b,rate,lines,opt){
   opt=opt||{};
   const cmp=G.life==='cmp';
@@ -1048,7 +1139,7 @@ async function runFlow(a,b,rate,lines,opt){
     if(f.scene){OBS_FLOW=false;setTerrain(f.scene[0],f.scene[1],false);}
     if(f.wordsFirst&&!G.wordsShown){updateLevels();G.words=wordsNow();G.wordsShown=true;}
     refreshSelf();
-    if(showIt){setTop(txt,'flow');lineEnd=CLK.t+2.5;}
+    if(showIt){setTop(txt,'flow');lineEnd=CLK.t+readSec(txt,PACE.flowLineMin,PACE.flowLineMax);}
   }
   await waitUntil(()=>G.age>=b-1e-9);
   // 言葉の変化（場面の結果と流れの出来事をすべて反映してから）
@@ -1057,12 +1148,12 @@ async function runFlow(a,b,rate,lines,opt){
     if(G.wordsShown){
       if(nw.join()!==G.words.join()){
         const ln=changeLine(G.words,nw);G.words=nw;
-        if(ln&&!cmp){if(CLK.t<lineEnd){SPD=0;await wait(lineEnd-CLK.t);}refreshSelf();setTop(ln,'flow');lineEnd=CLK.t+2.5;}
+        if(ln&&!cmp){if(CLK.t<lineEnd){SPD=0;await wait(lineEnd-CLK.t);}refreshSelf();setTop(ln,'flow');lineEnd=CLK.t+readSec(ln,PACE.flowLineMin,PACE.flowLineMax);}
         else refreshSelf();
       }
     }else G.words=nw;
   }
-  const end=Math.max(t0+(opt.min||1.5),lineEnd);
+  const end=Math.max(t0+(opt.min||PACE.flowMin),lineEnd);
   if(CLK.t<end){SPD=0;await wait(end-CLK.t);}
   SPD=0;AGECAP=999;
 }
@@ -1072,7 +1163,7 @@ async function flowStep(prevId,nextId,rate){
   const pv=SC[prevId],nx=SC[nextId];
   if(CUR_STAGE_ID!==prevId){setTerrain(pv.terrain,pv.season,pv.night);renderStage(pv);setTop(sceneLine(pv),'dim');CUR_STAGE_ID=prevId;$('#stage').classList.toggle('bed',!!pv.bed);$('#vig').classList.toggle('on',!!pv.bed);}
   else dimTop();
-  bandClear();clearBubbles();clearWedges();
+  bandClear();clearBubbles();clearWedges();setDecide(false);
   await runFlow(pv.age,nx.age,rate,flowList(pv.age,nx.age));
 }
 /* =====================================================================
@@ -1082,9 +1173,10 @@ let PC_OWNER=null, PC_MUTTER=null;
 function gazeSpec(){return G.life==='short'?SCRIPT.SHORT.observe:SC.S01;}
 function markGaze(){document.querySelectorAll('#pieces .pc').forEach(e=>e.classList.toggle('gaze',e.dataset.id===G.gazeId));}
 function gazeMutter(id){
-  if(PC_OWNER&&id===PC_OWNER){bubble(id,PC_MUTTER,2);return;}
+  if(PC_OWNER&&id===PC_OWNER){bubble(id,PC_MUTTER,readSec(PC_MUTTER,PACE.gazeMin,PACE.gazeMax));return;}
   const m=gazeSpec().gazeM[id];if(!m)return;
-  bubble(id,m[(G.age>=1.5&&m[1])?1:0],2);
+  const tx=m[(G.age>=1.5&&m[1])?1:0];
+  bubble(id,tx,readSec(tx,PACE.gazeMin,PACE.gazeMax));
 }
 function gazeTap(id){
   if(id==='self')return;
@@ -1102,9 +1194,11 @@ function keepGazeOnStage(){
   if(G.gazeId&&!pieceEl(G.gazeId)){G.gazeId=null;}
   markGaze();setWedge('self',G.gazeId);
 }
-// 観察の流れ（0.5年/秒）
+// 観察の流れ（SPEED.obs 年/秒。前 0.5、いま 0.3）
 async function observeTo(a,b,flows,spec,min){
-  renderStage(spec);CUR_STAGE_ID=spec.id;keepGazeOnStage();bandClear();
+  bandClear();setDecide(false);
+  if(CUR_STAGE_ID!==spec.id)await swapStage(spec);else renderStage(spec);
+  keepGazeOnStage();
   G.obsOn=true;TAP=gazeTap;OBS_FLOW=true;
   await runFlow(a,b,SPEED.obs,flows,{stageSpec:spec,noWords:true,min:min});
   OBS_FLOW=false;
@@ -1116,36 +1210,40 @@ async function observeTo(a,b,flows,spec,min){
 // 誕生
 async function birthStep(){
   newTok();const sc=G.life==='short'?SCRIPT.SHORT.birth:SC.S00;
-  show('play');bandClear();setTop('');clearBubbles();
+  show('play');bandClear();setTop('');clearBubbles();setDecide(false);
   $('#stage').classList.remove('bed');$('#vig').classList.remove('on');
   G.age=0;SPD=0;
   veil(1,'<span class="mem">'+esc(sc.sound)+'</span>',true);
-  await wait(1.3);
-  setTerrain(sc.terrain,sc.season,false);renderStage(sc);CUR_STAGE_ID=sc.id;$('#stage').classList.add('blur');
+  await wait(PACE.birthSound);
+  setTerrain(sc.terrain,sc.season,false);renderStage(sc,{intro:true});CUR_STAGE_ID=sc.id;$('#stage').classList.add('blur');
   veil(0,'');refreshSelf();
-  await wait(2.0);
-  $('#stage').classList.remove('blur');setTop(sc.line);
-  await wait(2.5);
+  await wait(PACE.birthBlur);
+  $('#stage').classList.remove('blur');helloSelf();setTop(sc.line,'key');
+  await wait(readSec(sc.line,PACE.resultMin,PACE.resultMax)+PACE.birthHold);
 }
 // 親の札（押せない）。観察期・床・短い生で使う
 async function parentScene(sc,opt){
   opt=opt||{};const tok=newTok();
   G.age=sc.age;AGECAP=Math.floor(sc.age)+0.99;SPD=SPEED.slow;
-  setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;
+  bandClear();clearBubbles();setDecide(false);
+  await swapStage(sc);
   if(G.obsOn)keepGazeOnStage();
-  setTop(sceneLine(sc));bandClear();
+  const line=sceneLine(sc);
+  setTop(line,'key');
   PC_OWNER=sc.owner;PC_MUTTER=sc.mutter;
-  await wait(1.0);
+  // 札の前の間：場面の一行を読み、誰がいるかを見る（前は 1.0秒）
+  await wait(leadSec(line));
   const win=winSec(0,'parentCard');
   const faces=sc.cards.map(c=>c.face);
   // 押せない札でも、窓が閉じる前に押したかを記録する（押した札の動きは変えない。揺れるだけ）
   const t0=CLK.t,longW=!!(P&&P.long);let tap=null,closed=false;
-  bandCards(faces,{locked:true,onTap:i=>{if(!closed&&!tap&&CLK.t-t0<win)tap={idx:i,t:CLK.t-t0};}});
+  setDecide(true,focusOf([sc.owner,sc.to]));
+  bandCards(faces,{locked:true,enter:true,onTap:i=>{if(!closed&&!tap&&CLK.t-t0<win)tap={idx:i,t:CLK.t-t0};}});
   later(1.0,()=>{bubble(sc.owner,sc.mutter,win-1.2,tok);setWedge(sc.owner,sc.to);},tok);
   later(win-3,fadeBand,tok);
   await wait(win);
   closed=true;
-  newTok();PC_OWNER=null;PC_MUTTER=null;
+  newTok();PC_OWNER=null;PC_MUTTER=null;setDecide(false);
   clearBubbles();setWedge(sc.owner,null);if(G.gazeId)setWedge('self',G.gazeId);
   const res=typeof sc.result==='function'?sc.result(G.st):sc.result;
   if(G.life!=='short')recordLocked(sc,tap,longW,res);
@@ -1177,12 +1275,14 @@ async function obsStep(){
 // 物心（S04）
 async function awareStep(){
   newTok();const sc=SC.S04;
-  G.obsOn=false;G.gazeId=null;
+  G.obsOn=false;G.gazeId=null;TAP=null;
   G.age=sc.age;SPD=0;
-  setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;setTop(sc.line);bandClear();
+  bandClear();setDecide(false);
+  await swapStage(sc);setTop(sc.line,'key');
   let chosen=null;
   TAP=id=>{if(['haha','chichi','baachan'].includes(id)){chosen=id;G.gazeId=id;markGaze();setWedge('self',id);}};
-  await wait(3);
+  // 押せる間：一行を読める長さ（3秒より短くはしない。前は 3秒）
+  await wait(Math.max(PACE.awareTapMin,leadSec(sc.line)));
   TAP=null;
   if(!chosen){
     const gz=G.gaze;const order=['baachan','haha','chichi'];let best=null;
@@ -1192,25 +1292,37 @@ async function awareStep(){
   }
   G.st.memory=chosen;
   showMemo(sc.memory[chosen]);
-  await wait(2);
+  await wait(readSec(sc.memory[chosen],PACE.memoryMin,PACE.memoryMax));
   hideMemo();G.gazeId=null;markGaze();
   G.st.kakun=((G.gaze.haha||0)>=(G.gaze.chichi||0))?'母':'父';
   refreshSelf();
-  await wait(0.5);
+  await wait(PACE.awareAfter);
 }
 // 札の場面（大人の生・見比べ・最後の札）
 async function cardScene(sc){
   const tok=newTok();
   G.age=sc.age;AGECAP=Math.floor(sc.age)+0.99;SPD=SPEED.slow;
+  bandClear();clearBubbles();setDecide(false);
   const bed=!!sc.bed;$('#stage').classList.toggle('bed',bed);$('#vig').classList.toggle('on',bed);
-  if(CUR_STAGE_ID!==sc.id||sc.kind!=='lastCard'){setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;}
-  setTop(sceneLine(sc));bandClear();clearBubbles();
+  if(CUR_STAGE_ID!==sc.id||sc.kind!=='lastCard')await swapStage(sc);
+  const line=sceneLine(sc);
+  setTop(line,'key');
+  // 札の前の間（見せ方の直し）：場面の一行を読み、舞台の誰がいるか・何がかかっているかを見る。
+  // 時は「ゆっくり」のまま流れ続ける（止めない）。そばの人の一言はこの間に出し、読み終えてから札を出す
+  let lead=leadSec(line);
   const as=(sc.aside||[]).find(a=>!a.when||a.when(G.st));
-  if(as)later(0.3,()=>bubble(as.who,as.text,1.5),tok);
-  await wait(1.0);
+  if(as){
+    const ad=readSec(as.text,PACE.asideMin,PACE.asideMax);
+    lead=Math.max(lead,PACE.asideAt+ad+0.3);
+    const stay=lead-PACE.asideAt+PACE.asideHold;
+    later(PACE.asideAt,()=>bubble(as.who,as.text,stay),tok);
+  }
+  await wait(lead);
   const cards=shownCards(sc);const ev=evaluate(sc,cards);
   const win=winSec(cards.length,sc.kind);const t0=CLK.t;let closed=false;const longW=!!P.long;
-  const pr=bandCards(cards.map(c=>c.face));
+  // 札が出た瞬間：舞台を落とし（本人と札の「体」の駒だけ残す）、札を1枚ずつ上げる。場面の一行は残す
+  setDecide(true,focusOf(cards.map(c=>partOf(c).to)));
+  const pr=bandCards(cards.map(c=>c.face),{enter:true});
   later(1.0,()=>{
     if(closed)return;
     const m=mutterOf(sc,ev);
@@ -1221,7 +1333,7 @@ async function cardScene(sc){
   },tok);
   later(win-3,()=>{if(!closed)fadeBand();},tok);
   const r=await Promise.race([pr,wait(win).then(()=>({kind:'expire'}))]);
-  closed=true;pr.close();newTok();clearBubbles();clearWedges();
+  closed=true;pr.close();newTok();clearBubbles();clearWedges();setDecide(false);
   const pressT=CLK.t-t0;
   const how=r.kind==='press'?'押した':r.kind==='auto'?'まかせた':'窓切れ';
   let card;
@@ -1253,17 +1365,17 @@ async function cardScene(sc){
   // 窓が閉じた直後に札のあった所を押すと、その押しは光景の一行に当たる。言い分を開くまでの秒を残し、一覧で「閉じた直後に押した」と分かるようにする
   const resT=CLK.t;
   await showResult(text,sayParts(sc,card,before,rel),()=>{rec.say=true;if(rec.sayT==null)rec.sayT=Math.round((CLK.t-resT)*10)/10;});
-  if(sc.after&&sc.after.when(G.st)){setTop(sc.after.text,'flow');await wait(2);}
+  if(sc.after&&sc.after.when(G.st))await bandLine(sc.after.text);
   SPD=0;
 }
 // 床（S23）。brief＝見比べで場面の一行と駒だけ3秒
 async function bedStep(brief){
   const sc=SC.S23;
   $('#stage').classList.add('bed');$('#vig').classList.add('on');
-  if(brief){newTok();G.age=sc.age;SPD=SPEED.slow;setTerrain(sc.terrain,sc.season,false);renderStage(sc);CUR_STAGE_ID=sc.id;setTop(sc.line);bandClear();await wait(3);SPD=0;CUR_STAGE_ID='S24';return;}
+  if(brief){newTok();G.age=sc.age;SPD=SPEED.slow;bandClear();setDecide(false);await swapStage(sc);setTop(sc.line,'key');await wait(leadSec(sc.line));SPD=0;CUR_STAGE_ID='S24';return;}
   await parentScene(sc);
   CUR_STAGE_ID='S24';
-  if(sc.then.when(G.st)){setTop(sc.then.text,'flow');await wait(2.5);}
+  if(sc.then.when(G.st))await bandLine(sc.then.text);
 }
 /* =====================================================================
    確かめモード（impl-notes 8節）
@@ -1337,34 +1449,34 @@ function quoteHTML(who,text){return '<span class="who">'+esc(who)+'</span>'+esc(
 /* ---------- 死の場面（S25） ---------- */
 async function deathStep(){
   newTok();SPD=0;const st=G.st,D=SCRIPT.DEATH;
-  bandClear();clearBubbles();clearWedges();setTop('');
+  bandClear();clearBubbles();clearWedges();setDecide(false);setTop('');
   $('#stage').classList.add('bed');$('#vig').classList.add('on');
   if(CUR_STAGE_ID!=='S24'){setTerrain('iwaya','冬',false);renderStage(SC.S23);}
-  veil(0.75,'');await wait(1.2);
-  // 最初の記憶が1秒だけ戻る（その時の駒の並びとともに）
+  veil(0.75,'');await wait(PACE.deathIn);
+  // 最初の記憶が短く戻る（その時の駒の並びとともに。前 1.2秒、いま PACE.deathMemory）
   const mem=st.memory||'baachan';
   $('#stage').classList.remove('bed');$('#vig').classList.remove('on');
   setTerrain(SC.S04.terrain,SC.S04.season,SC.S04.night);renderStage(SC.S04,{noHari:true});
   G.gazeId=mem;markGaze();setWedge('self',mem);G.gazeId=null;
   veil(0.55,'<span class="mem">'+esc(SC.S04.memory[mem])+'</span>');
-  await wait(1.2);
+  await wait(PACE.deathMemory);
   // 今の光景の一行（生の両端を結ぶ鏡）
   $('#stage').classList.add('bed');$('#vig').classList.add('on');
   setTerrain('iwaya','冬',false);renderStage(SC.S23);
   veil(0.6,esc(D.mirror[mem]));
-  await wait(3.2);
+  await wait(readSec(D.mirror[mem],PACE.deathMirrorMin,8));
   // 遺された人の言葉（2行まで）
   const f=D.first.find(x=>x.when(st));
   const k=topKuchi();
   const second=k?D.secondKuchi.replace('{口癖}',k):D.secondKakun.replace('{家訓}',kakunText());
   veil(0.9,quoteHTML(f.who,f.text)+'<br>'+quoteHTML(D.secondWho,second));
   G.death={mirror:D.mirror[mem],first:f.who+f.text,second:D.secondWho+second};
-  await wait(5.2);
+  await wait(readSec(f.text+second,PACE.deathWordsMin,PACE.deathWordsMax));
   // 歴史の一節
   const h=D.history(st);G.death.history=h;
   veil(0.95,esc(h)+'<span class="small">'+esc(D.close)+'</span>');
-  await wait(6);
-  veil(1,'');await wait(2);
+  await wait(readSec(h,PACE.deathHistMin,PACE.deathHistMax)+PACE.deathClose);
+  veil(1,'');await wait(PACE.deathBlack);
 }
 /* ---------- 1人目の終わり ---------- */
 function rowsOf(g){return g.rec.map(r=>({id:r.id,age:r.age,line10:r.line10,how:r.how,t:r.t,face:r.face,hes:r.hes,rel:r.rel,say:r.say,unk:false,long:r.long,result:r.result,
@@ -1384,16 +1496,16 @@ async function endMain(){
    見比べ「試し：同じ生を、別の気質で」（impl-notes 10節）
    ===================================================================== */
 async function cmpIntro(){
-  newTok();show('play');bandClear();setTop('');clearBubbles();
+  newTok();show('play');bandClear();setTop('');clearBubbles();setDecide(false);
   veil(1,'<span class="outside">'+esc(UI.cmpIntro)+'</span>',true);
-  await wait(2.5);
+  await wait(readSec(UI.cmpIntro,PACE.outsideMin,PACE.outsideMax));
   const sc=SC.S07;G.age=sc.age;setTerrain(sc.terrain,sc.season,sc.night);renderStage(sc);CUR_STAGE_ID=sc.id;refreshSelf();
-  veil(0,'');await wait(0.6);
+  veil(0,'');await wait(0.8);
 }
 async function endCmp(){
   G.timing=false;
   veil(1,'<span class="outside">'+esc(UI.cmpOutro)+'</span>',true);
-  await wait(2.2);
+  await wait(readSec(UI.cmpOutro,PACE.outsideMin,PACE.outsideMax));
   P.trial={wordsBirth:G.wordsBirth,wordsEnd:G.words,kizami:G.kizami.slice(),
     st:{hari:G.st.hari,yomo:G.st.yomo,kaya:G.st.kaya,stole:G.st.stole},rows:rowsOf(G),death:G.death||null,playSec:G.playSec};
   P.cur={life:'summary'};save();
@@ -1415,11 +1527,11 @@ async function shortDeathStep(){
   bandClear();clearBubbles();clearWedges();setTop('');
   let who=null;for(const id of ['haha','chichi','oba']){const v=G.gaze[id]||0;if(v>0&&(!who||v>(G.gaze[who]||0)))who=id;}
   who=who||'haha';G.shortWho=who;
-  veil(0.75,'');await wait(0.8);
-  veil(0.8,'<span class="mem">'+esc(S2.face[who])+'</span>');await wait(2.4);
-  veil(0.9,quoteHTML(S2.left[who].who,S2.left[who].text));await wait(4);
-  veil(0.95,esc(S2.history)+'<span class="small">'+esc(SCRIPT.DEATH.close)+'</span>');await wait(5);
-  veil(1,'');await wait(2);
+  veil(0.75,'');await wait(PACE.deathIn*0.75);
+  veil(0.8,'<span class="mem">'+esc(S2.face[who])+'</span>');await wait(readSec(S2.face[who],3.5,5));
+  veil(0.9,quoteHTML(S2.left[who].who,S2.left[who].text));await wait(readSec(S2.left[who].text,4.5,7));
+  veil(0.95,esc(S2.history)+'<span class="small">'+esc(SCRIPT.DEATH.close)+'</span>');await wait(readSec(S2.history,PACE.deathHistMin,PACE.deathHistMax)+PACE.deathClose);
+  veil(1,'');await wait(PACE.deathBlack);
 }
 async function endShort(){
   G.timing=false;
@@ -1552,8 +1664,8 @@ function renderStart(){
 function resetView(){
   CUR_STAGE_ID=null;LAST_AGE_SHOWN=-1;CUR_TERRAIN='';TAP=null;PC_OWNER=null;SPD=0;AGECAP=999;OBS_FLOW=false;RESUME_STEP=-1;
   $('#topText').style.visibility='';
-  $('#stage').classList.remove('bed','blur');$('#vig').classList.remove('on');hideMemo();
-  bandClear();clearBubbles();setTop('');veil(0,'');
+  $('#stage').classList.remove('bed','blur','swap');$('#vig').classList.remove('on');$('#pieces').classList.remove('intro');hideMemo();
+  setDecide(false);bandClear();clearBubbles();setTop('');veil(0,'');
 }
 function restart(){
   archiveP();P=ROOT[MODE]=freshP();save();

@@ -74,7 +74,7 @@ function seasonAt(s){const i=clamp(Math.floor(s),0,3),f=sstep(0.8,1,s-i),A=SEAS[
   o.si=(f>0.5?i+1:i)%4;return o;}
 
 /* ===== 3. 状態 ===== */
-let dist=0,now=0,cam=0,camI=0,spdM=1,spdT=1,phase='life',fade=1,fadeT=0;
+let dist=0,now=0,cam=0,camI=0,spdM=1,spdV=0,spdT=1,phase='life',fade=1,fadeT=0;
 const T={};                                // 選択の跡：T.c1 = 0/1/-1（-1＝選ばずに通り過ぎた）
 const has=(k,v)=>T[k]===v;
 function mkW(){return{ph:0,k:null,hs:0,L:8,pl:0,pv:0};}
@@ -100,9 +100,9 @@ function sl(x0,y0,x1,y1,col,w){sp.fillStyle=col;pline(sp,x0,y0,x1,y1,w);}
 const OUT=[28,22,36];
 const LOOK={
   hero:{skin:'#f1c49c',hair:'#3a2a22',cloth:'#d6caa8',pants:'#3c3440',mark:'hood',markC:'#f5c22a'},
-  mom:{skin:'#eebf98',hair:'#2e2320',cloth:'#8e3e52',apron:'#eadcc2',bun:1,skirt:1},
-  dad:{skin:'#d4a07a',hair:'#2a201c',cloth:'#7a5a3a',pants:'#4a3a2e',beard:1,hat:'#d8b060'},
-  gran:{skin:'#e2b894',hair:'#cfcad4',cloth:'#5c4a6a',bun:1,skirt:1},
+  mom:{skin:'#eebf98',hair:'#2e2320',cloth:'#8e3e52',apron:'#eadcc2',bun:1,skirt:1,pin:'#d8434e'},
+  dad:{skin:'#d4a07a',hair:'#2a201c',cloth:'#7a5a3a',pants:'#4a3a2e',beard:1,hat:'#d8b060',brim:4,band:'#8a3a2a'},
+  gran:{skin:'#e2b894',hair:'#cfcad4',cloth:'#5c4a6a',bun:1,skirt:1,pin:'#a88cc8'},
   mio:{skin:'#f0c8a4',hair:'#26202c',cloth:'#e6dcc6',shawl:'#2aa396',braid:1,skirt:1},
   kidA:{skin:'#e8b890',hair:'#4a3222',cloth:'#a8b45a',pants:'#5a4a3a'},
   kidB:{skin:'#f0c49c',hair:'#1e1a1c',cloth:'#c87a4a',skirt:1,bun:1},
@@ -111,7 +111,7 @@ function heroLook(a){const L=Object.assign({},LOOK.hero);
   L.cloth=a<13?'#d6caa8':a<55?'#3e5c8e':mixH('#3e5c8e','#6a7690',sstep(55,72,a));
   L.hair=mixH(mixH('#3a2a22','#8a8690',sstep(45,58,a)),'#eeecf2',sstep(58,70,a));
   if(a<13)L.pants=null;return L;}
-function ageLook(L,a){if(a<50)return L;const o=Object.assign({},L);
+function ageLook(L,a){if(a<45)return L;const o=Object.assign({},L);   // 旧 a<50：50歳の瞬間に髪が36%灰色へ跳んでいた（sstep は45から）
   o.hair=mixH(mixH(L.hair,'#8a8690',sstep(45,58,a)),'#eeecf2',sstep(58,72,a));return o;}
 function person(o){
   const L=o.look,a=o.age,pose=o.pose||'walk';
@@ -122,13 +122,22 @@ function person(o){
   const bw=R(kf([[0,5],[6,6],[13,7],[17,8]],a))+(o.build||0);
   const st=o.st!==undefined?o.st:R(sstep(58,74,a)*3);
   const sit=pose==='sit',kneel=pose==='kneel';
-  const hipY=SB-leg-(o.bob||0)+(sit?R(leg*0.45):0)+(kneel?R(leg*0.45):0);
+  const lg=o.legs||{b:{x:-2,y:0},f:{x:2,y:0}};
+  let hipY=SB-leg-(o.bob||0)+(sit?R(leg*0.45):0)+(kneel?R(leg*0.45):0);
+  // 脚の長さ（直し5）：旧は弾み(bob)で腰を立ち姿より上げていたため、踏み足が真下に来る時に脚が1〜2ドット長く描かれた
+  // （走る2〜4歳は脚5ドットに+2＝4割、走る10歳は+2＝2割）。新：腰の高さを、地面に着いた足までの長さが
+  // 立ち姿の脚の長さ（縦 leg−1、開き±2）を超えない所まで下げる＝倒立振り子。弾みの大きさと拍は同じ（踏み足が真下で最も高く、両足が着く時に1〜2ドット沈む）
+  if(o.legs&&!sit&&!kneel){const V0=leg-1,LR=V0*V0+4;let va=99;
+    for(const f of [lg.b,lg.f])va=Math.min(va,Math.sqrt(Math.max(0,LR-f.x*f.x))+f.y);   // 横の距離は両脚とも体の中心 CX から測る（奥の脚の付け根 CX−1 を入れると、奥の脚で踏む歩だけ1ドット深く沈み、びっこに見える）
+    hipY=clamp(SB-1-Math.floor(va),hipY,SB-leg+2);}   // 沈みは最大2ドット
   const torso=H-hd-leg,shY=hipY-torso+1,hy=shY-hd+1;
   const hx=CX-(hw>>1)+st,shx=CX+R(st*0.6);
   const C=L.cloth,CD=shade(C,-0.25),CL=shade(C,0.18);
   const legC=L.pants||L.skin,legD=shade(legC,-0.22),foot='#3a2a22';
   const aL=R(torso*0.85)+1,sw=(o.swing||0)*(o.run?0.9:0.5);
-  const lg=o.legs||{b:{x:-2,y:0},f:{x:2,y:0}};
+  // 印の揺れ（直し2）：二次動作は 10コマ/秒に量子化（ドットのちらつき防止）。seed で人ごとに位相をずらす
+  const tq=Math.floor(now*10)/10+(o.seed||0),still=sit||kneel;
+  const trail=still?0:clamp(Math.max((o.spd||0)/15,o.run?1:0),0,1);   // 0＝真下に垂れる／1＝後ろへなびく
   // 腕の手先
   let hB={x:shx-R(sw*aL),y:shY+R(aL*0.92)},hF={x:shx+R(sw*aL),y:shY+R(aL*0.92)};
   const A=o.arms;
@@ -141,6 +150,7 @@ function person(o){
   else if(A==='hoe'){const k=Math.sin(o.t*5);hF={x:shx+R(aL*0.6),y:shY+R(aL*(0.3+0.3*k))};hB={x:shx+R(aL*0.3),y:shY+R(aL*(0.4+0.3*k))};}
   else if(A==='beckon'){const k=Math.sin(now*6);hF={x:shx+R(aL*0.7)+R(k),y:shY+R(aL*0.1)-R(k)};}
   else if(A==='lap'){hF={x:shx+3,y:hipY-1};hB={x:shx+2,y:hipY};}
+  else if(A==='tie'){const k=Math.sin(now*11)>0?1:0;hF={x:shx+R(aL*0.75),y:shY+R(aL*0.15)+k};hB={x:shx+R(aL*0.6),y:shY+R(aL*0.25)-k};}   // 頭巾を結ぶ手
   // 奥の腕
   sl(shx,shY+1,hB.x,hB.y,CD,2);sr(hB.x,hB.y,1,1,shade(L.skin,-0.15));
   // 脚
@@ -154,34 +164,57 @@ function person(o){
   for(let y=shY;y<=hipY+2;y++){const t=(y-shY)/Math.max(1,torso),x0=CX-(bw>>1)+R(st*0.6*(1-t));
     sp.fillStyle=y>=hipY-1&&y<=hipY-1?CD:C;sp.fillRect(x0,y,bw,1);sp.fillStyle=CD;sp.fillRect(x0,y,1,1);if(y===shY+1){sp.fillStyle=CL;sp.fillRect(x0+1,y,bw-2,1);}}
   if(L.skirt){const sy=hipY+2,sh=R(leg*0.55);for(let y=0;y<sh;y++){const x0=CX-(bw>>1)-R(y*0.35);sp.fillStyle=C;sp.fillRect(x0,sy+y,bw+R(y*0.7),1);sp.fillStyle=CD;sp.fillRect(x0,sy+y,1,1);}}
-  if(L.apron){for(let y=shY+3;y<=hipY+R(leg*0.4);y++){sp.fillStyle=L.apron;sp.fillRect(CX+(bw>>1)-3+R(st*0.4),y,3,1);}}
+  if(L.apron){const ax=CX+(bw>>1)-4+R(st*0.4);for(let y=shY+3;y<=hipY+R(leg*0.6);y++){sp.fillStyle=L.apron;sp.fillRect(ax,y,4,1);}sr(ax,hipY,4,1,shade(L.apron,-0.2));}   // 前掛け（旧3幅→4幅、膝まで）
   if(!sit&&!kneel&&!L.skirt)leg2(CX,hipY,lg.f,legC);
-  if(L.shawl){const x0=CX-(bw>>1)-1+R(st*0.6);sr(x0,shY,bw+2,3,L.shawl);sr(x0,shY+3,bw+2,1,shade(L.shawl,-0.3));sr(x0-1,shY+1,2,4,shade(L.shawl,-0.15));}
+  // ミオの肩掛け（直し2）：肩の帯を4段に厚くし、背中に三角の端（歩くと後ろへなびく）、胸の前にもう一方の端
+  if(L.shawl){const x0=CX-(bw>>1)-1+R(st*0.6),sc=L.shawl,sd=shade(sc,-0.3),sm=shade(sc,-0.15);
+    sr(x0,shY,bw+2,4,sc);sr(x0+1,shY,bw,1,shade(sc,0.25));sr(x0,shY+4,bw+2,1,sd);sr(x0+bw+1,shY+4,1,3,sm);
+    for(let r=0;r<6;r++){const w=Math.max(1,4-(r>>1)),x=x0-R(trail*r*0.9)+R(Math.sin(tq*11-r*0.8)*(0.2+0.8*trail)*r*0.3);
+      sr(x-w+1,shY+1+r,w,1,r%2?sm:sc);}}
   if(o.neck)sr(shx+(bw>>1)-2,shY+1,2,1,'#f4f0e6');
   // 頭
   for(let r=0;r<hd;r++){const w=(r===0||r===hd-1)?hw-2:hw;sp.fillStyle=L.skin;sp.fillRect(hx+(w<hw?1:0),hy+r,w,1);}
   sp.fillStyle=L.hair;sp.fillRect(hx+1,hy,hw-2,1);sp.fillRect(hx,hy+1,hw,1);sp.fillRect(hx,hy+2,3,hd-4);sp.fillRect(hx+hw-3,hy+2,2,1);
-  if(L.bun){sp.fillRect(hx-2,hy,3,3);}
-  if(L.braid){const by=hy+hd-2,be=shY+R(torso*0.6);sp.fillRect(hx-1,by,2,be-by);sr(hx-1,be,2,1,L.shawl||'#a33');}
-  if(L.beard){sp.fillRect(hx+3,hy+hd-3,hw-3,3);}
+  if(L.bun){sp.fillRect(hx-3,hy-1,4,4);sp.fillRect(hx-2,hy-2,2,1);if(L.pin)sr(hx-4,hy,6,1,L.pin);}   // 髷（旧3×3→4×4＋簪）
+  if(L.beard){sr(hx+3,hy+hd-3,hw-3,3,L.hair);}
+  // ミオの三つ編み（直し2）：腰まで伸ばし、2段ごとに明暗を入れ替えて編み目に見せる。歩幅に合わせて揺れ、走ると後ろへ流れる。先に青緑の結い紐
+  if(L.braid){const by=hy+hd-3,be=Math.max(by+4,a<14?shY+R(torso*0.55):hipY-1),n=be-by,hl=shade(L.hair,0.3);
+    const off=u=>-R(trail*Math.pow(u,1.4)*4)+R(Math.sin(tq*9-u*n*0.4)*u*(0.4+0.6*trail)+(still?0:(o.swing||0)*u*1.2));
+    for(let i=0;i<=n;i++){const x=hx-1+off(i/n);sr(x,by+i,2,1,L.hair);sr(x+((i>>1)&1),by+i,1,1,hl);}
+    const tx=hx-1+off(1);sr(tx-1,be+1,4,2,L.shawl||'#a33');sr(tx,be+3,2,2,L.hair);sr(tx+(trail>0.5?-1:0),be+5,1,1,L.hair);}
+  // 子（主人公の子）の髷：頭のてっぺんの小さな結い髪。歩みに遅れて弾む（年を取っても残る）
+  if(L.tuft){const tx=hx+R(hw*0.45),bb=(o.bob||0)>0?1:0;sr(tx,hy-2+bb,2,2,L.hair);sr(tx+(trail>0.4?-1:0),hy-3+bb,1,1,L.hair);sr(tx,hy,2,1,L.tie||L.cloth);}
   const ey=hy+R(hd*0.55);
   sr(hx+hw-3,ey,1,a<10?2:1,'#2a1e22');
   if(a<12)sr(hx+hw-3,ey+2,1,1,'#ee9a8e');
   if(A==='cry'&&Math.sin(now*7)>0)sr(hx+hw-2,ey+2+R((now*6)%3),1,1,'#9ad8f0');
-  if(L.hat){sr(hx-2,hy+1,hw+4,1,L.hat);sr(hx+1,hy-2,hw-2,3,L.hat);sr(hx+1,hy-2,hw-2,1,shade(L.hat,0.2));}
-  if(L.mark==='hood'&&o.hood!==false){const mc=L.markC,md=shade(mc,-0.28),ml=shade(mc,0.35),hr=Math.max(3,R(hd*0.42));
-    sr(hx+1,hy-1,hw-2,1,mc);sr(hx,hy,hw,hr,mc);sr(hx,hy+hr,3,hd-hr-2,md);sr(hx+2,hy-1,2,1,ml);sr(hx+hw-2,hy,1,1,ml);
-    const fl=R(Math.sin(now*5+(o.swing||0))*0.7);sr(hx-1,hy+hr,1,2,md);sr(hx-2,hy+hr+1+fl,1,2,mc);sr(hx-3,hy+hr+2+fl,1,1,md);
-    sr(hx+hw-4,hy+hr,3,1,L.hair);}
+  // 帽子（直し2）：父の麦わらは つば幅 L.brim=4 の大きな笠形（旧±2）。つばの裏の影、帯。歩くと つばの端が上下する
+  if(L.hat){const hc=L.hat,bw2=L.brim||2,tip=(L.brim&&(o.bob||0)>0)?-1:0;
+    sr(hx-bw2+1,hy+1,hw+bw2*2-2,1,hc);sr(hx-bw2,hy+1+tip,1,1,hc);sr(hx+hw+bw2-1,hy+1+tip,1,1,hc);
+    if(L.brim)sr(hx-bw2+2,hy+2,hw+bw2*2-4,1,shade(hc,-0.3));
+    sr(hx+1,hy-2,hw-2,3,hc);sr(hx+2,hy-3,hw-4,1,hc);sr(hx+2,hy-3,hw-4,1,shade(hc,0.2));
+    if(L.band)sr(hx+1,hy,hw-2,1,L.band);}
+  // 主人公の頭巾（直し2）：頭頂を丸く覆い髪より1ドット高く・後ろへ1ドットふくらむ。結び目から二本の垂れ（4〜6ドット）。
+  // 止まると真下に垂れ、歩くと斜め後ろ、走ると水平になびく（旧：1〜2ドットの小さな垂れ）
+  if(L.mark==='hood'&&o.hood!==false){const mc=L.markC,md=shade(mc,-0.28),ml=shade(mc,0.35),hr=Math.max(3,R(hd*0.45));
+    sr(hx+2,hy-2,hw-4,1,mc);sr(hx,hy-1,hw-1,1,mc);sr(hx-1,hy,hw+1,hr,mc);sr(hx-1,hy+hr,4,Math.max(1,hd-hr-2),md);
+    sr(hx+2,hy-2,2,1,ml);sr(hx+hw-3,hy-1,1,1,ml);sr(hx+hw-4,hy+hr,3,1,L.hair);
+    const kx=hx-2,ky=hy+hr-1,len=a<6?4:a<13?5:6;
+    for(let j=1;j>=0;j--){const n=len-j,th=lerp(0.25,1.3,trail)+(j?-0.2:0.15);let x0=kx+j,y0=ky+1+j;
+      for(let i=1;i<=n;i++){const u=i/n,wv=Math.sin(tq*12+j*1.9-i*0.9)*(0.35+0.9*trail)*u*1.3;
+        const x1=R(kx+j-Math.sin(th)*i*1.05),y1=R(ky+1+j+Math.cos(th)*i+wv);
+        sl(x0,y0,x1,y1,j?md:mc,1);if(!j&&i*2<=n)sl(x0,y0+1,x1,y1+1,mc,1);x0=x1;y0=y1;}}
+    sr(kx,ky,2,2,md);sr(kx,ky,1,1,ml);}
   if(L.mark==='cap'){const mc=L.markC,md=shade(mc,-0.3);sr(hx,hy-1,hw,3,mc);sr(hx+1,hy-2,hw-2,1,mc);sr(hx+hw-1,hy+1,3,1,md);sr(hx,hy+1,2,1,md);}
-  if(L.flower)sr(hx-1,hy,2,2,L.flower);
+  if(L.flower){sr(hx-2,hy-1,3,3,L.flower);sr(hx-1,hy,1,1,'#e88aa6');}   // 縁談の娘の花（旧2×2→3×3）
   // 手前の腕
   sl(shx+1,shY+1,hF.x,hF.y,C,2);sr(hF.x,hF.y,2,1,L.skin);
   // 持ち物
   const it=o.item;
   if(it==='hoeS'){sl(shx-5,shY+7,shx+4,shY-6,'#8a5a32',1);sr(shx+3,shY-7,1,3,'#9aa0a8');sr(shx+2,shY-7,1,1,'#9aa0a8');}
   if(it==='hoe'){const k=Math.sin(o.t*5);sl(hF.x-5,hF.y-6+R(k*2),hF.x+3,hF.y+4,'#8a5a32',1);sr(hF.x+3,hF.y+4,2,2,'#9aa0a8');}
-  if(it==='cane'){sl(hF.x+1,hF.y,CX+lg.f.x+3,SB-1-(lg.f.y||0),'#7a5232',1);}   // 杖先は手前の足と一緒に着く（滑らない）
+  if(it==='cane'){sl(hF.x+1,hF.y-2,CX+lg.f.x+3,SB-1-(lg.f.y||0),'#7a5232',1);   // 杖先は手前の足と一緒に着く（滑らない）
+    sr(hF.x+1,hF.y-3,3,1,'#9a7048');sr(hF.x+3,hF.y-2,1,2,'#9a7048');}          // 握りの曲がり（直し2：杖を手より上まで伸ばし、鉤形の握り）
   if(it==='bucket'){sr(hF.x-1,hF.y+1,4,4,'#7a5232');sr(hF.x-1,hF.y+1,4,1,'#5ab0e0');}
   if(it==='sandal'){sr(hF.x,hF.y-1,3,1,'#b08a50');}
   if(it==='net'){sr(CX-(bw>>1)-4,shY+1,5,7,'#cbb98c');sr(CX-(bw>>1)-3,shY+3,3,1,'#9a8a62');sr(CX-(bw>>1)-3,shY+6,3,1,'#9a8a62');}
@@ -203,16 +236,31 @@ function person(o){
 }
 
 /* ===== 5. 人（NPC）：world 座標で動き、歩くときは足を地面に固定 ===== */
-function mkP(look,age,wx,face){return{look,age,wx,face:face||1,w:mkW(),pose:'stand',arms:null,item:null,t:0,lx:wx,walkSpd:0,dy:0};}
+let SEEDN=1;
+function mkP(look,age,wx,face){return{look,age,wx,face:face||1,w:mkW(),pose:'stand',arms:null,item:null,t:0,lx:wx,walkSpd:0,dy:0,v:0,seed:(SEEDN++)*0.73};}
 // 位置を動かし、描画リストへ
-const DL=[];
+const DL=[],FX=[];
+function twinkle(f){const r=1+R(f.k*4),c='#fff6c0';b.globalAlpha=1-f.k*0.8;
+  rect(f.x,f.y,1,1,c);rect(f.x-r,f.y,1,1,c);rect(f.x+r,f.y,1,1,c);rect(f.x,f.y-r,1,1,c);rect(f.x,f.y+r,1,1,c);b.globalAlpha=1;}
+// 歩行（直し5）：主人公と同じ「踏み足を地面に固定する」歩きを、場面の切り替えや速さの変化でも破綻させない。
+//  ・歩きの状態を作り直す時：0.2秒より長く止まっていた後に歩き出す／向きが逆になる／踏み足が体から「歩幅×1.2＋2」ドット以上離れた（位置が飛んだ）。
+//    旧：作り直さず、前の場面で最後に踏んだ足の位置が残り、数百ドット離れた地面へ脚が伸びて描かれた（母・父・ミオが次の場面で歩き出す時など）。
+//    作り直しは 1/4 歩の所から（足の開きが立ち姿の±2ドットとほぼ同じで、歩き出しで足が跳ばない）。
+//  ・歩幅：年齢の歩幅を、速さが年齢の歩く速さ（SPEEDK）を超える分だけ伸ばす（最大1.4倍＝走りと同じ）。
+//    旧：速さによらず一定で、急いで歩く人（20〜40ドット/秒）は足だけが主人公の2〜3倍の速さで回っていた。
 function placeP(p,z){const dd=Math.abs(p.wx-p.lx);const dir=p.wx>=p.lx?1:-1;
-  if(dd>0.001){const L=kf(STRIDEK,p.age)*(p.run?1.4:1);wstep(p.w,p.wx,dd,L,dir);p.face=dir;p.moving=true;}else p.moving=false;
-  p.lx=p.wx;
+  if(dd>0.001){const v=dd/Math.max(lastDt,0.008),L=kf(STRIDEK,p.age)*(p.run?1.4:clamp(v/kf(SPEEDK,p.age),1,1.4));
+    if(p.w.k===null||now-(p.mvT||0)>0.2||p.w.dir!==dir||Math.abs(p.w.pl-p.wx)>L*1.2+2){p.w=mkW();p.w.ph=0.25;}
+    wstep(p.w,p.wx,dd,L,dir);p.w.dir=dir;p.mvT=now;p.face=dir;p.moving=true;}else p.moving=false;
+  p.lx=p.wx;p.v=p.moving?dd/Math.max(lastDt,0.008):0;
+  // 誕生（直し3）：背に赤子が現れる瞬間は、旧＝何もなく絵が切り替わるだけ。新＝背の上で小さな光が広がり、音（初回タップ後）
+  if(p.item==='baby'&&p.babyT===undefined){p.babyT=now;blip(1046,0.14,0.025,'triangle');}
   const sx=p.wx-camI;if(sx<-30||sx>VW+30)return;
+  if(p.item==='baby'&&now-p.babyT<1.1)FX.push({x:R(sx-6*p.face),y:GY-32,k:(now-p.babyT)/1.1});
   let g=null;if(p.moving)g=gait(p.w,p.wx,p.face,p.run?3:(p.age<5?1:2));
-  DL.push({z:z||0,o:{look:p.look,age:p.age,x:sx,gy:GY,dy:p.dy,face:p.face,legs:g?g.legs:null,bob:g?g.bob:0,swing:g?g.swing:0,
-    pose:p.moving?'walk':p.pose,arms:p.arms,item:p.item,t:p.t,run:p.run,build:p.build,hood:p.hood,st:p.st}});}
+  // ageLook（直し2）：50歳を過ぎた人は髪・髭・三つ編みが白くなる（印の形と色は残る）
+  DL.push({z:z||0,o:{look:ageLook(p.look,p.age),age:p.age,x:sx,gy:GY,dy:p.dy,face:p.face,legs:g?g.legs:null,bob:g?g.bob:0,swing:g?g.swing:0,
+    pose:p.moving?'walk':p.pose,arms:p.arms,item:p.item,t:p.t,run:p.run,build:p.build,hood:p.hood,st:p.st,spd:p.v,seed:p.seed}});}
 
 /* ===== 6. 景色 ===== */
 const PART=[];
@@ -295,7 +343,7 @@ function drawLandmarks(){
     drawMioHouse(o+LM.mioHouse,li);drawTree(o+LM.tree,li);drawGraves(o+LM.graves,li);}
   if(phase==='coda'&&T.c7===-1&&heroDeathX!==null){const x=R(heroDeathX-camI);drawStone(x);rect(x+2,GY-9,2,4+R(Math.sin(now*3)*0.6),'#f5c22a');}}
 function drawRivers(){const l0=Math.floor((camI-120)/LAP),l1=Math.floor((camI+VW+120)/LAP);
-  for(let li=l0;li<=l1;li++){if(li<0||(li===1&&seaOn()))continue;drawRiver(li*LAP-camI+LM.river,LM.riverW);}}
+  for(let li=l0;li<=l1;li++){if(li<0||(li===1&&seaOn()&&!seaRiver))continue;drawRiver(li*LAP-camI+LM.river,LM.riverW);}}
 function drawMioHouse(x,li){const gone=li>=3&&E4.state===2;   // 冬にはミオはもういない
   rect(x-12,GY-16,24,16,'#7e644c');rect(x-14,GY-18,28,2,'#9a7a50');rect(x-12,GY-22,24,4,'#9a7a50');rect(x-8,GY-21,16,3,'#a8885a');
   if(P.si===3)rect(x-14,GY-23,28,2,'#f2f6fa');
@@ -320,8 +368,15 @@ function bake(str,px,col){const key=str+'|'+px+'|'+col;let e=TXC.get(key);if(e)r
   const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(id,0,0);
   e={c:o,w,h};TXC.set(key,e);return e;}
 function textW(str,px){tcx.font=`bold ${px}px ${FONT}`;return tcx.measureText(str).width;}
-let WIN=null;   // {e, t, n(表示文字数), close}
-function winBox(){const ww=VW-8,wh=50;return{x:4,y:GY+R((VH-GY-wh)*0.42),w:ww,h:wh};}
+let WIN=null;   // {e, t, n(表示文字数), px, lines, w, close}
+// 選択肢の字（直し1）：既定 9 ドット（旧 12 の 75%）。?fs=10 などで実機比較できる（8〜12）
+const QS=(typeof location!=='undefined'&&location.search)||'';
+const FS=(()=>{const m=/[?&]fs=(\d+)/.exec(QS);return m?clamp(+m[1],8,12):9;})();
+// 9 ドット以下では、画数が多く潰れる漢字だけ、かなに開いて表示する（文の意味は同じ。e.opts 自体は変えない）
+const KANA_OPEN=[['夢','ゆめ'],['食べ','たべ']];
+function openKana(s,px){if(px>9)return s;for(const q of KANA_OPEN)s=s.split(q[0]).join(q[1]);return s;}
+// 窓：字の大きさから高さ、選択肢の長さから幅を決め、横は中央に置く（旧：全幅×高さ50）
+function winBox(){const px=WIN?WIN.px:FS,wh=(px+4)*2+12,ww=WIN?WIN.w:VW-8;return{x:R((VW-ww)/2),y:GY+R((VH-GY-wh)*0.42),w:ww,h:wh};}
 function frameRR(x,y,w,h,col){rect(x+2,y,w-4,1,col);rect(x+2,y+h-1,w-4,1,col);rect(x,y+2,1,h-4,col);rect(x+w-1,y+2,1,h-4,col);
   rect(x+1,y+1,1,1,col);rect(x+w-2,y+1,1,1,col);rect(x+1,y+h-2,1,1,col);rect(x+w-2,y+h-2,1,1,col);}
 function drawWin(){if(!WIN)return;const B=winBox(),e=WIN.e;
@@ -330,14 +385,14 @@ function drawWin(){if(!WIN)return;const B=winBox(),e=WIN.e;
   b.globalAlpha=0.94;rect(B.x+1,y+1,B.w-2,h-2,'#121834');b.globalAlpha=1;
   frameRR(B.x,y,B.w,h,'#f2ead6');frameRR(B.x+2,y+2,B.w-4,h-4,'#f2ead6');
   if(k<1)return;
-  const px=WIN.px,lh=17,tx=B.x+17;let n=WIN.n;
-  for(let i=0;i<2;i++){const s=e.opts[i],m=clamp(n,0,s.length);n-=s.length;if(m<=0)continue;
-    const ty=B.y+7+i*lh;let col='#f2ead6';
+  const px=WIN.px,lh=px+4,tx=B.x+13;let n=WIN.n;
+  for(let i=0;i<2;i++){const s=WIN.lines[i],m=clamp(n,0,s.length);n-=s.length;if(m<=0)continue;
+    const ty=B.y+6+i*lh;let col='#f2ead6';
     if(WIN.close&&e.sel===i&&R(WIN.ct*14)%2===0)col='#ffd84a';
     if(WIN.close&&e.sel!==i)col='#7a7890';
     const t=bake(s.slice(0,m),px,col);b.drawImage(t.c,tx,ty);
-    if(e.sel===i&&(!WIN.close||R(WIN.ct*14)%2===0)&&(WIN.close||Math.floor(now*2.4)%3!==0)){const cx0=B.x+7,cy=ty+R(px/2)-3;
-      for(let r=0;r<7;r++){const w=r<4?r+1:7-r;rect(cx0,cy+r,w,1,'#f2ead6');}}}
+    if(e.sel===i&&(!WIN.close||R(WIN.ct*14)%2===0)&&(WIN.close||Math.floor(now*2.4)%3!==0)){const cx0=B.x+6,cy=ty+1+R(px/2)-2;   // ▶（高さ5）
+      for(let r=0;r<5;r++){const w=r<3?r+1:5-r;rect(cx0,cy+r,w,1,'#f2ead6');}}}
   // 残り時間（窓の下辺の点線が縮む）
   if(!WIN.close){const e2=WIN.e,rem=clamp((e2.at-dist)/e2.open,0,1),L=R((B.w-24)*rem);b.fillStyle='#8a88a8';for(let x=0;x<L;x+=2)b.fillRect(B.x+12+x,B.y+B.h-6,1,1);}}
 
@@ -354,14 +409,16 @@ function director(dt){
   spdT=1;
   for(const e of EV){
     if(e.state===0&&dist>=e.at-e.open){if(e.cond&&!e.cond()){e.state=3;continue;}e.state=1;if(e.optsF)e.opts=e.optsF();
-      const avail=VW-8-21,wOf=p=>Math.max(textW(e.opts[0],p),textW(e.opts[1],p));   // 窓の内側に収まる最大の字の大きさ（12→11→10）
-      const px=wOf(12)<=avail?12:wOf(11)<=avail?11:10;
-      WIN={e,t:0,n:0,px,close:false,ct:0,tn:0};}
+      // 字は FS（既定9）。画面に収まらない時だけ 1 ドットずつ下げる。窓の幅は長い方の選択肢＋左の▶欄13＋右余白8
+      const lines=p=>e.opts.map(s=>openKana(s,p)),wOf=p=>Math.max(textW(lines(p)[0],p),textW(lines(p)[1],p));
+      let px=FS;while(px>8&&wOf(px)+21>VW-8)px--;
+      const w=clamp(Math.ceil(wOf(px))+21,96,VW-8);
+      WIN={e,t:0,n:0,px,lines:lines(px),w,close:false,ct:0,tn:0};}
     if(e.state===1){spdT=e.sel<0?0.42:0.6;
       if(dist>=e.at){e.state=2;e.t=0;T[e.id]=e.sel;WIN.close=true;WIN.ct=0;blip(e.sel<0?220:520,0.18,0.04,'triangle');if(e.lock)e.lock(e.sel);}}
     else if(e.state===2){e.t+=dt;}
   }
-  if(WIN){WIN.t+=dt;if(!WIN.close){const tot=WIN.e.opts[0].length+WIN.e.opts[1].length;if(WIN.n<tot&&WIN.t>0.25){WIN.tn+=dt*15;const nn=Math.min(tot,Math.floor(WIN.tn));if(nn>WIN.n){WIN.n=nn;blip(1200,0.02,0.015);}}}
+  if(WIN){WIN.t+=dt;if(!WIN.close){const tot=WIN.lines[0].length+WIN.lines[1].length;if(WIN.n<tot&&WIN.t>0.25){WIN.tn+=dt*15;const nn=Math.min(tot,Math.floor(WIN.tn));if(nn>WIN.n){WIN.n=nn;blip(1200,0.02,0.015);}}}
     else{WIN.ct+=dt;if(WIN.ct>0.6)WIN=null;}}
 }
 
@@ -371,18 +428,23 @@ const mom=mkP(LOOK.mom,26,LM.house+2,1),dad=mkP(LOOK.dad,29,LM.field+12,-1),gran
 const kidA=mkP(LOOK.kidA,9,LM.tree+16,-1),kidB=mkP(LOOK.kidB,9,LM.tree+26,-1);
 const sandal={x:LM.river+16,y:9,held:false,gone:false};
 // 序：母が頭巾を結び、手を引いて歩き出す
-function sceneIntro(dt){const a=heroAge();
-  hero.hood=dist>9;
+// （直し3）旧：歩き出してから約0.9秒で結び終わり、暗転が明ける前（約1.25秒）に隠れていた。
+// 新：最初は立ったまま。母が膝をついて結び（TIE_T で頭巾が現れ光る）、GO_T から手を引かれて歩き出す。
+const TIE_T=1.45,GO_T=1.9;
+const introGo=()=>sstep(GO_T,GO_T+1.2,now);
+function sceneIntro(dt){
+  hero.hood=now>=TIE_T||dist>9;
   if(dist<260){mom.age=26;
-    if(dist<9){mom.wx=16;mom.lx=16;mom.pose='kneel';mom.arms='hold';mom.face=-1;}
-    else if(dist<100){mom.pose='stand';mom.wx=dist+8;mom.arms='back';hero.arms='hand';}
+    if(now<GO_T&&dist<1){mom.wx=9;mom.lx=9;mom.pose='kneel';mom.arms='tie';mom.face=-1;}
+    else if(dist<100){mom.pose='stand';mom.wx=Math.max(mom.wx,dist+8);mom.face=1;mom.arms='back';hero.arms='hand';}
     else{mom.wx=108;mom.arms='wave';if(hero.arms==='hand')hero.arms=null;}
     placeP(mom,-1);if(dist>=100)mom.face=dist<108?-1:1;
-    if(dist>7&&dist<14){const k=R((dist-7)*0.6);rect(HX-1-k,GY-28-k,1,1,'#fff6c0');rect(HX+3+k,GY-27-k,1,1,'#fff6c0');}}
+    const k=now-TIE_T;if(k>0&&k<0.7){const q=R(k*6);rect(HX-2-q,GY-24-q,1,1,'#fff6c0');rect(HX+4+q,GY-23-q,1,1,'#fff6c0');rect(HX+1,GY-27-q,1,1,'#fff6c0');}}
   else if(hero.arms==='hand')hero.arms=null;}
 // 選択1：川べり。泣いているミオ（向こうで草履が流れている）と、畑で手招きする父
 const E1=addEv({id:'c1',at:LM.river-8,open:64,opts:['ミオの そばに いたい','父さんに ほめられたい']});
 function sceneC1(dt){
+  if(E1.state===2&&E1.sel===1&&dist>LAP-10&&dist<LAP-3)hero.item='hoeS';
   if(dist<LM.river-160||dist>LAP-10)return;
   const e=E1,t=e.t;mio.age=heroAge();
   // 草履
@@ -409,31 +471,35 @@ function sceneC1(dt){
   if(e.state===2&&e.sel===0){const u=dist-(LM.river);if(u>-2&&u<LM.riverW+2){const k=Math.sin(clamp((u+2)/(LM.riverW+4),0,1)*Math.PI);hero.dy=R(k*12);
       if(!sandal.held&&u>8){sandal.held=true;blip(900,0.08,0.03);} }else hero.dy=0;
     hero.item=sandal.held&&dist<LM.river+LM.riverW+10?'sandal':hero.item==='sandal'?null:hero.item;}
-  if(e.state===2&&e.sel===1&&dist>=LM.field-4&&dist<LAP-20){hero.item=dist<LM.field+LM.fieldW-6?'hoe':'hoeS';hero.arms=hero.item==='hoe'?'hoe':null;hero.t=(hero.t||0)+dt;}
-  if(e.state===2&&e.sel===1&&dist>=LAP-20&&hero.item==='hoeS'){hero.item=null;}
+  // 肩の鍬は家の戸口（LAP-3）で下ろす（直し3：旧は家の20ドット手前の何もない所で消えていた）。LAP-10〜LAP-3 は sceneC1 の冒頭で扱う
+  if(e.state===2&&e.sel===1&&dist>=LM.field-4&&dist<LAP-3){hero.item=dist<LM.field+LM.fieldW-6?'hoe':'hoeS';hero.arms=hero.item==='hoe'?'hoe':null;hero.t=(hero.t||0)+dt;}
 }
 // 選択2：大きな木の丘。木で遊ぶ子どもたちと、坂を登る祖母
 const E2=addEv({id:'c2',at:LM.tree-14,open:62,opts:['みんなと あそびたい','ばあちゃんを ささえたい']});
 function sceneC2(dt){
-  if(dist<LM.tree-200||dist>LAP-10)return;
-  const e=E2,t=e.t;gran.age=64;gran.item='cane';
+  // （直し3）子どもたちは画面から走り去るまで置く（旧：LAP-10 で打ち切り、走っている途中で画面の中で消えていた）。祖母と主人公の部分は従来どおり LAP-10 まで
+  if(dist<LM.tree-200||dist>LAP+120)return;
+  const e=E2,t=e.t;gran.age=64;gran.item='cane';const early=dist<=LAP-10;
   // 祖母：主人公より遅く坂を登る
-  if(e.state<2){gran.wx=lerp(LM.tree-34,LM.tree-5,clamp((dist-(LM.tree-140))/126,0,1));gran.st=3;}
-  else if(e.sel===1){if(dist<LM.graves-19){gran.wx=Math.max(gran.wx,dist+9);}else{gran.pose='kneel';gran.wx=LM.graves-10;gran.lx=gran.wx;gran.face=1;gran.item=null;gran.arms='hold';}}
-  else if(e.sel===0){if(t<1.2){gran.wx+=dt*2;}else{gran.pose='sit';gran.item=null;}}
-  else{gran.wx+=dt*3.2;}
-  placeP(gran,-1);
-  // 子ども
+  if(early){
+    if(e.state<2){gran.wx=lerp(LM.tree-34,LM.tree-5,clamp((dist-(LM.tree-140))/126,0,1));gran.st=3;}
+    // （直し3）手を引かれて歩く間は祖母も後ろの手を主人公へ伸ばす（旧：主人公だけが手を伸ばしていた）。座る・膝をつく時は杖を地面に置く（旧：杖が消えた）
+    else if(e.sel===1){if(dist<LM.graves-19){gran.wx=Math.max(gran.wx,dist+9);gran.arms='back';}else{gran.pose='kneel';gran.wx=LM.graves-10;gran.lx=gran.wx;gran.face=1;gran.item=null;gran.arms='hold';}}
+    else if(e.sel===0){if(t<1.2){gran.wx+=dt*2;}else{gran.pose='sit';gran.item=null;}}
+    else{gran.wx+=dt*3.2;}
+    if(gran.item===null&&e.state===2){const cx=R(gran.wx-camI)-14;rect(cx,GY-1,8,1,'#7a5232');rect(cx,GY-2,1,1,'#9a7048');}   // 背中側の地面に置いた杖
+    placeP(gran,-1);}
+  // 子ども（走り去る速さ 24/22→34/32：主人公との差が小さく、画面から出るまで十数秒かかっていた）
   kidA.age=kidB.age=10;
   if(e.state<2){kidA.wx=LM.tree+12;kidA.arms='wave';kidA.face=-1;kidB.wx=LM.tree+22;kidB.arms=(Math.floor(now)%2)?'up':null;kidB.face=-1;}
   else if(e.sel===0){if(dist<LM.tree+40){kidA.wx=Math.max(kidA.wx,dist+14);kidA.run=1;kidB.wx=Math.max(kidB.wx,dist+24);kidB.run=1;kidA.arms=kidB.arms='up';}
     else if(dist<LM.graves){kidA.run=kidB.run=0;kidA.wx=Math.max(kidA.wx,dist+14);kidB.wx=Math.max(kidB.wx,dist+22);kidA.arms=kidB.arms=null;}
-    else{kidA.run=kidB.run=1;kidA.wx+=dt*24;kidB.wx+=dt*24;kidA.arms='wave';}}
-  else{kidA.arms=kidB.arms=null;kidA.run=kidB.run=1;kidA.wx+=dt*22;kidB.wx+=dt*22;}
+    else{kidA.run=kidB.run=1;kidA.wx+=dt*34;kidB.wx+=dt*34;kidA.arms='wave';}}
+  else{kidA.arms=kidB.arms=null;kidA.run=kidB.run=1;kidA.wx+=dt*32;kidB.wx+=dt*32;}
   placeP(kidA,-1);placeP(kidB,-1);
   // 主人公
-  if(e.state===2&&e.sel===0){hero.run=dist<LM.tree+34?1:0;}
-  if(e.state===2&&e.sel===1){hero.arms=dist<LM.graves-19?'hand':null;}
+  if(early&&e.state===2&&e.sel===0){hero.run=dist<LM.tree+34?1:0;}
+  if(early&&e.state===2&&e.sel===1){hero.arms=dist<LM.graves-19?'hand':null;}
 }
 // 祖母の歩みに合わせて遅くなる（選択2で「ささえる」）
 function speedMods(){let m=1;if(E2.state===2&&E2.sel===1&&dist<LM.graves-19)m*=0.55;if(hero.run)m*=1.5;return m;}
@@ -449,25 +515,31 @@ Object.assign(LOOK,{
   vil2:{skin:'#dcae88',hair:'#2a2224',cloth:'#7a6a5a',skirt:1,bun:1},
   vil3:{skin:'#c89a74',hair:'#5a5058',cloth:'#6a7068',pants:'#4a4440'},
   merch:{skin:'#e0b48c',hair:'#2a2224',cloth:'#5a3a6a',pants:'#3a2a3a',hat:'#3a3a40'},
-  child:{skin:'#f0c49c',hair:'#3a2a22',cloth:'#5aa0d6',pants:'#3c3440'},
-  cityChild:{skin:'#f0c49c',hair:'#3a2a22',cloth:'#7a4a8a',pants:'#3a2a3a'},
+  child:{skin:'#f0c49c',hair:'#3a2a22',cloth:'#5aa0d6',pants:'#3c3440',tuft:1,tie:'#5aa0d6'},
+  cityChild:{skin:'#f0c49c',hair:'#3a2a22',cloth:'#7a4a8a',pants:'#3a2a3a',tuft:1,tie:'#5aa0d6'},   // 町から帰った子：服は町のもの、髷と水色の結い紐で同じ子と分かる
   next:{skin:'#eec29a',hair:'#5a3a22',cloth:'#c8d0a0',mark:'cap',markC:'#3aa86a'}});
 function toward(p,tx,v,dt){const d=tx-p.wx;if(Math.abs(d)<=v*dt)p.wx=tx;else p.wx+=Math.sign(d)*v*dt;}
 // 選択3：家の前。蔵で働く母と、網と櫂を積んで海へ向かう若者たちの荷車
 // （海の区間は、選んだ瞬間に画面外になる位置から始める＝景色が目の前で切り替わらない）
-const E3=addEv({id:'c3',at:O1+40,open:58,opts:['海を 見てみたい','母さんの そばに いたい']});
+// 海の区間の始まりは選んだ瞬間に決める（直し3）：その時の画面右端＋24 より先（旧：固定 O1+192 で、論理幅が約175を超える画面では岬が右端に急に現れた）。
+// 選んだ瞬間に夏の川が画面に見えていたら、川は消さずに残す（seaRiver）。
+const E3=addEv({id:'c3',at:O1+40,open:58,opts:['海を 見てみたい','母さんの そばに いたい'],
+  lock:s=>{if(s!==0)return;SEA0=clamp(camI+VW+24,O1+192,O1+250);SEA1=Math.min(SEA0+108,O1+LM.mioHouse-36);seaRiver=O1+LM.river-camI<VW+2;}});
 const C3X=O1+76;
 const y1=mkP(LOOK.yth1,17,C3X-16,-1),y2=mkP(LOOK.yth2,18,C3X+22,1);
 const cartA={wx:C3X};
-const SEA0=O1+192,SEA1=O1+300;
+let SEA0=O1+192,SEA1=O1+300,seaRiver=false;
 const seaOn=()=>T.c3===0;
-function drawCart(x,wx,load){x=R(x);
+function drawCart(x,wx,load,n){x=R(x);
   rect(x-13,GY-13,26,3,'#7a5232');rect(x-13,GY-13,26,1,'#9a7048');rect(x+13,GY-12,9,1,'#6a4a2c');
   b.fillStyle='#3a2a22';disc(b,x,GY-5,5);b.fillStyle='#8a6a48';disc(b,x,GY-5,3);
   const an=wx/5;for(let i=0;i<2;i++){const a=an+i*Math.PI/2;pline(b,x-Math.cos(a)*4,GY-5-Math.sin(a)*4,x+Math.cos(a)*4,GY-5+Math.sin(a)*4);}
   b.fillStyle='#3a2a22';b.fillRect(x,GY-5,1,1);
   if(load==='net'){rect(x-11,GY-18,14,5,'#cbb98c');for(let i=0;i<14;i+=3)rect(x-11+i,GY-17,1,3,'#a8966a');pline(b,x-14,GY-22,x+6,GY-14);b.fillStyle='#8a6a48';pline(b,x-15,GY-20,x+8,GY-15);}
-  if(load==='rice'){rect(x-11,GY-19,9,6,'#d8c48a');rect(x-1,GY-19,9,6,'#d0bc80');rect(x-11,GY-17,9,1,'#a8945a');rect(x-1,GY-17,9,1,'#a8945a');rect(x-6,GY-24,9,5,'#dcc88e');}
+  if(load==='rice'){const k=n===undefined?3:n;   // 俵の数（上から下ろす）
+    if(k>=1){rect(x-11,GY-19,9,6,'#d8c48a');rect(x-11,GY-17,9,1,'#a8945a');}
+    if(k>=2){rect(x-1,GY-19,9,6,'#d0bc80');rect(x-1,GY-17,9,1,'#a8945a');}
+    if(k>=3)rect(x-6,GY-24,9,5,'#dcc88e');}
   if(load==='goods'){rect(x-11,GY-20,8,7,'#7a4a8a');rect(x-2,GY-18,9,5,'#c8a060');rect(x-9,GY-23,5,3,'#e8d8b0');}}
 function drawGulls(cx0,n){for(let i=0;i<n;i++){const gx=R(cx0-camI+22*Math.cos(now*0.7+i*2.1)),gy=R(GY-78+9*Math.sin(now*0.9+i*1.7)),fl=Math.sin(now*8+i)>0;
   b.fillStyle='#f4f6f8';b.fillRect(gx-2,gy+(fl?0:1),1,1);b.fillRect(gx-1,gy+(fl?1:0),1,1);b.fillRect(gx,gy+1,1,1);b.fillRect(gx+1,gy+(fl?1:0),1,1);b.fillRect(gx+2,gy+(fl?0:1),1,1);}}
@@ -480,7 +552,8 @@ function drawSeaZone(){if(!seaOn())return;const x0=SEA0-camI,x1=SEA1-camI;if(x1<
     for(let x=a;x<z;x++){const wx=x+camI;if(rnd(wx*0.9)<0.1)rect(x,GY+2,1,1,'#c4ac78');}
     const fo=R(Math.sin(now*1.2)*2);rect(a,GY+8+fo,z-a,1,'#f4ecd8');rect(a,GY+16-fo,z-a,1,'#ece0c0');}
   // 浜の舟
-  const bx=SEA0+76-camI;if(bx>-30&&bx<VW+30){rect(bx-14,GY-6,28,4,'#6a4a30');rect(bx-12,GY-2,24,2,'#4a3422');rect(bx-14,GY-7,28,1,'#8a6a48');rect(bx-1,GY-24,1,18,'#5a4030');rect(bx,GY-22,8,10,'#e8e0cc');}
+  // 舟は区間の7割の所（旧 SEA0+76 固定。区間が動くので比率に）
+  const bx=SEA0+R((SEA1-SEA0)*0.7)-camI;if(bx>-30&&bx<VW+30){rect(bx-14,GY-6,28,4,'#6a4a30');rect(bx-12,GY-2,24,2,'#4a3422');rect(bx-14,GY-7,28,1,'#8a6a48');rect(bx-1,GY-24,1,18,'#5a4030');rect(bx,GY-22,8,10,'#e8e0cc');}
   drawGulls(SEA0+50,3);
   for(const xx of [x0,x1])headland(xx);}
 function headland(x){if(x<-30||x>VW+30)return;b.fillStyle='#6e6a74';disc(b,x,GY-12,14);disc(b,x-8,GY-6,9);disc(b,x+9,GY-5,10);
@@ -490,21 +563,26 @@ function sceneC3(dt){
   const e=E3,t=e.t,a=heroAge();mom.age=a+24;
   // 蔵の前で籠を抱える母
   if(e.state<2){mom.wx=O1+KURA-12;mom.lx=mom.wx;mom.face=1;mom.pose='stand';mom.arms='hold';mom.item='basket';mom.st=1;}
-  else if(e.sel===1){mom.item=null;
-    if(dist<O1+LM.field-14){toward(mom,dist+10,20,dt);mom.arms=null;hero.item='basket';hero.arms='hold';}
-    else{mom.arms='wave';}}
-  else if(e.sel===0){mom.arms=t<1.5?'hold':'cry';}
+  else if(e.sel===1){   // （直し3）旧：選んだ瞬間に籠が18ドット離れた主人公の手へ瞬間移動し、畑で主人公の手から消えていた
+    if(dist<O1+LM.field-14){toward(mom,dist+10,20,dt);
+      if(!mom.gave&&Math.abs(mom.wx-(dist+10))<1.5)mom.gave=1;   // 追いついて隣に並んだ所で手渡す
+      if(mom.gave){mom.item=null;mom.arms=null;hero.item='basket';hero.arms='hold';}else{mom.item='basket';mom.arms='hold';}}
+    else{mom.item='basket';mom.arms='hold';}}   // 畑で籠を受け取り、振り返って見送る
+  else if(e.sel===0){mom.arms=t<1.5?'hold':'cry';   // （直し3）泣く時は籠を足もとに置く（旧：籠が顔の位置に来ていた）
+    if(t>=1.5){mom.item=null;const bx=R(mom.wx+6-camI);rect(bx,GY-3,5,3,'#a8844a');rect(bx,GY-3,5,1,'#c8a466');}}
   placeP(mom,-1);if(e.state===2&&e.sel===1&&dist>=O1+LM.field-14)mom.face=-1;
   // 荷車と若者
   if(e.state<2){y1.wx=C3X-16;y1.lx=y1.wx;y1.face=-1;y1.arms=dist>e.at-e.open?'beckon':null;y2.wx=C3X+22;y2.lx=y2.wx;y2.face=1;y2.arms='hold';cartA.wx=C3X;}
   else if(e.sel===0){if(dist<SEA0-12){cartA.wx=Math.max(cartA.wx,dist+30);}y1.arms=null;
     if(dist<SEA0){y1.wx=Math.max(y1.wx,dist+14);y2.wx=cartA.wx+22;}else{toward(y1,SEA0+40,16,dt);toward(y2,SEA0+50,16,dt);if(y1.wx>=SEA0+40){y1.face=-1;y1.arms='hold';}if(y2.wx>=SEA0+50){y2.face=-1;y2.arms='hold';}}}
   else{cartA.wx+=dt*24;y2.wx=cartA.wx+22;y1.wx+=dt*24;y1.arms=e.sel===1&&t<3?'wave':null;y1.face=1;}
-  drawCart(cartA.wx-camI,cartA.wx,(e.state===2&&e.sel===0&&dist>SEA0+30)?null:'net');
+  // 網（直し3）：旧＝主人公が SEA0 で網を背負い、荷車の網は SEA0+30 で消えていた（30ドットの間 網が二つ）。新＝止まった荷車の横を通る所で受け取る
+  const netTaken=e.state===2&&e.sel===0&&dist>=SEA0+16;
+  drawCart(cartA.wx-camI,cartA.wx,netTaken?null:'net');
   placeP(y1,-1);placeP(y2,-1);
   if(!(e.state===2&&e.sel===0&&dist>SEA0))drawGulls(cartA.wx+4,2);
   // 海での日々：網を背負い、肩幅が広くなる
-  if(seaOn()&&dist>SEA0&&dist<SEA1){hero.item='net';}else if(hero.item==='net')hero.item=null;
+  if(seaOn()&&netTaken&&dist<SEA1){hero.item='net';}else if(hero.item==='net')hero.item=null;
   // ミオ（選択1で寄り添った場合、朝の道を走って追いついてくる）
   if(T.c1===0&&dist>=O1-10&&dist<O1+LM.mioHouse-150){mio.age=a;mio.pose='stand';mio.arms=null;
     if(!mio.l1){mio.l1=1;mio.wx=dist-70;mio.lx=mio.wx;}
@@ -527,16 +605,17 @@ function sceneC4(dt){
   // ミオ
   if(e.state<2){if(T.c1===0&&!(T.c3===0)&&mio.l1){toward(mio,door,18,dt);}else{mio.wx=door;mio.lx=door;}
     if(Math.abs(mio.wx-door)<0.5){mio.face=-1;mio.pose='stand';mio.arms=null;}placeP(mio,-1);}
-  else if(e.sel===0){mio.arms='hand';hero.arms='back';toward(mio,dist-10,22,dt);mio.run=0;placeP(mio,-1);}
+  else if(e.sel===0){toward(mio,dist-10,22,dt);mio.run=0;   // （直し3）手は隣に並んでからつなぐ（旧：離れたまま主人公が後ろへ手を伸ばしていた）
+    const near=Math.abs(mio.wx-(dist-10))<2;mio.arms=near?'hand':null;if(near)hero.arms='back';placeP(mio,-1);}
   else{if(!mio.inside){mio.arms=null;if(t<1.2){mio.face=1;}else toward(mio,O1+LM.mioHouse+1,3,dt);placeP(mio,-1);if(mio.wx>=O1+LM.mioHouse+0.5)mio.inside=1;}}
   // 父と縁談
   if(e.state<2){dad.wx=O1+LM.mioHouse+26;dad.lx=dad.wx;dad.face=-1;dad.arms=null;dad.item=null;dad.pose='stand';
     bride.wx=O1+LM.mioHouse+36;bride.face=-1;match.wx=O1+LM.mioHouse+45;match.face=-1;match.arms='beckon';riceCart.wx=O1+LM.mioHouse+64;}
   else if(e.sel===1){if(t>0.6){toward(bride,dist+10,16,dt);bride.arms=Math.abs(bride.wx-(dist+10))<1?'back':null;if(bride.arms==='back')hero.arms='hand';}
-    match.arms=null;if(t>1.5){match.wx+=dt*30;}}
+    match.arms=null;}   // 仲人と米の荷車は sceneRice が動かす
   else{bride.arms=null;match.arms=null;if(t>0.8){bride.wx+=dt*30;match.wx+=dt*30;riceCart.wx+=dt*30;}}
   if(e.state<2)placeP(dad,-1);
-  placeP(match,-1);if(!(e.state===2&&e.sel===1&&dist>O2-60))placeP(bride,e.sel===1&&e.state===2?1:-1);
+  if(!(e.state===2&&e.sel===1))placeP(match,-1);if(!(e.state===2&&e.sel===1&&dist>O2-60))placeP(bride,e.sel===1&&e.state===2?1:-1);
   if(!(e.state===2&&e.sel===1))drawCart(riceCart.wx-camI,riceCart.wx,'rice');
   if(e.state===2)spouse=e.sel===0?'mio':e.sel===1?'bride':null;
   // 子が生まれる（連れ合いの背に）
@@ -546,10 +625,22 @@ function sceneC4(dt){
 function sceneDad(dt){
   if(E4.state!==2||dist>O2+150)return;const a=heroAge();dad.age=a+27;dad.item=null;
   const seat=O2-12;
-  if(E4.sel===1){riceCart.wx=Math.min(O2+KURA+22,Math.max(riceCart.wx,dad.wx+18));if(dist<O2+140)drawCart(riceCart.wx-camI,riceCart.wx,dist<O2-40?'rice':null);}
   if(dad.wx<seat-0.5){dad.pose='stand';dad.arms=null;toward(dad,seat,E4.t<1.5?0:17.5,dt);}
   else{dad.wx=seat;dad.lx=seat;dad.pose='sit';dad.face=E4.sel===0?1:-1;dad.arms=(E4.sel!==0&&Math.abs(dist-seat)<34)?'wave':null;}
   placeP(dad,-1);if(dad.pose==='sit')dad.face=E4.sel===0?1:-1;}
+// 縁談の米（直し3）：旧＝荷車が父の前を進んで家の前で止まり、主人公が近づくと荷台の米が画面内で消えた。蔵の横には最初から俵が3つ見えていた。
+// 新＝仲人が荷車を引いて蔵の横まで運び、俵を一つずつ下ろし（蔵の俵が一つずつ増える）、空の荷車を引いて去る。
+let riceN=0,riceT=0;
+const riceStop=()=>O2+KURA+40;   // KURA はこの後（10c）で宣言されるので、関数にして実行時に読む
+function sceneRice(dt){
+  if(phase!=='life'||E4.state!==2||E4.sel!==1||dist>O2+260)return;
+  match.arms=null;const RS=riceStop();
+  if(E4.t>1.5){
+    if(riceCart.wx<RS){if(match.wx<riceCart.wx+21.5)toward(match,riceCart.wx+22,30,dt);
+      else{riceCart.wx=Math.min(RS,riceCart.wx+dt*30);match.wx=riceCart.wx+22;}}
+    else if(riceN<3){riceT+=dt;if(riceT>0.45){riceT=0;riceN++;blip(150,0.06,0.03,'triangle');}match.face=-1;}
+    else{riceCart.wx+=dt*32;match.wx=riceCart.wx+22;}}
+  drawCart(riceCart.wx-camI,riceCart.wx,'rice',3-riceN);placeP(match,-1);}
 // 連れ合いと子：選択4のあと、生涯を通して一緒に歩く（子は歩きながら育つ）
 const child=mkP(LOOK.child,0,0,1);let childBorn=O1+470;
 const childAge=()=>heroAge()-25.5;
@@ -566,10 +657,10 @@ const famKid=()=>orphan?vK:child;
 const E5=addEv({id:'c5',at:O2+20,open:58,opts:['',''],optsF:()=>['村を 見すてたくない',hasChild()?'わが子に 食べさせたい':'父さんに 食べさせたい']});
 function kuraState(li){
   if(li<2)return{bales:1};
-  if(li===2&&E5.state<2)return{bales:T.c4===1?3:1};
+  if(li===2&&E5.state<2)return{bales:1+riceN};   // 縁談の米は仲人が下ろした数だけ増える（sceneRice）
   if(T.c5===0)return{open:li===2,bales:0};
-  if(T.c5===1)return{bar:1,bales:T.c4===1?3:1};
-  if(li===2&&E5.t<2.5)return{bales:T.c4===1?3:1};
+  if(T.c5===1)return{bar:1,bales:1+riceN};
+  if(li===2&&E5.t<2.5)return{bales:1+riceN};
   return{broken:1,bales:0};}
 function drawKura(x,li){const st=kuraState(li),snow=P.si===3;
   rect(x-8,GY-17,16,17,'#e6dece');rect(x-8,GY-17,1,17,'#c6bead');rect(x-8,GY-4,16,4,'#5a5a62');
@@ -577,8 +668,10 @@ function drawKura(x,li){const st=kuraState(li),snow=P.si===3;
   if(st.open||st.broken)rect(x-3,GY-12,6,12,'#1c181a');else{rect(x-3,GY-12,6,12,'#7a5a3a');rect(x,GY-12,1,12,'#5a4028');}
   if(st.broken){rect(x+3,GY-11,1,11,'#7a5a3a');rect(x+4,GY-10,1,10,'#6a4a2e');}
   if(st.bar)rect(x-5,GY-8,10,1,'#3a2a1a');
-  if(li===2&&E5.state<2){for(let i=0;i<2;i++){const cx=x-4+i*7,hop=(Math.sin(now*3+i*2)>0.7)?1:0;rect(cx,GY-24-hop,3,2,'#1e1a22');rect(cx+3,GY-24-hop,1,1,'#3a3440');}}   // 屋根の烏
-  const BP=[[10,-5],[16,-5],[13,-10]];
+  // 屋根の烏。（直し3）選んだ瞬間に消えていたのを、1.5秒かけて右上へ飛び去るように
+  if(li===2&&(E5.state<2||E5.t<1.5)){const fl=E5.state===2?E5.t:0;for(let i=0;i<2;i++){const cx=x-4+i*7+R(fl*(30+i*8)),hop=fl>0?R(fl*fl*16+i*fl*4):(Math.sin(now*3+i*2)>0.7)?1:0,wg=fl>0&&Math.floor(now*12+i)%2;
+    rect(cx,GY-24-hop,3,2,'#1e1a22');rect(cx+3,GY-24-hop,1,1,'#3a3440');if(wg)rect(cx,GY-25-hop,2,1,'#1e1a22');}}
+  const BP=[[10,-5],[16,-5],[13,-10],[22,-5]];
   for(let i=0;i<st.bales;i++){const q=BP[i];rect(x+q[0]-3,GY+q[1],7,5,'#d8c48a');rect(x+q[0]-3,GY+q[1]+2,7,1,'#a8945a');}}
 function sceneC5(dt){
   if(phase!=='life'||dist<O2-150||dist>O2+220)return;
@@ -586,66 +679,88 @@ function sceneC5(dt){
   for(const v of vs)v.age=v===vK?Math.max(5,heroAge()-25):v.age;
   if(e.state<2){vs.forEach((v,i)=>{v.wx=O2+KURA+6+i*8;v.lx=v.wx;v.face=-1;v.pose='stand';v.arms=i===3?null:'hold';v.item=i===3?null:'basket';});}
   else if(e.sel===0){vs.forEach((v,i)=>{if(v===vK&&orphan)return;
-    if(t<1.6){v.pose='kneel';v.arms='hold';v.item=null;}else{v.pose='stand';v.item=i===3?null:'sack';v.arms=null;v.wx+=dt*(10+i*1.5);}});
+    // （直し3）帰り道は左（村の方）へ。旧：右へ主人公とほぼ同じ速さで歩き、場面の範囲が終わる O2+220 で画面の中で消えていた
+    if(t<1.6){v.pose='kneel';v.arms='hold';v.item=null;}else{v.pose='stand';v.item=i===3?null:'sack';v.arms=null;v.wx-=dt*(10+i*1.5);}});
     if(!spouse&&t>1.6)orphan=true;}
   else if(e.sel===1){vs.forEach((v,i)=>{v.item=i===3?null:'basket';v.arms=null;if(t>0.8)v.wx-=dt*(7+i);});}
-  else{vs.forEach((v,i)=>{if(t>2.5){v.item=i===3?null:'sack';v.arms=null;if(t>3.2)v.wx+=dt*(12+i*1.5);}});}
+  else{vs.forEach((v,i)=>{if(t>2.5){v.item=i===3?null:'sack';v.arms=null;if(t>3.2)v.wx-=dt*(12+i*1.5);}});}
   for(const v of vs)if(!(v===vK&&orphan))placeP(v,-1);
 }
 // 秋の縁側：母（生きていれば）
 function scenePorch(dt){
-  if(phase!=='life'||dist<O2-150||dist>O2+150||T.c3===0)return;
+  if(phase!=='life'||dist<O2-200||dist>O2+150||T.c3===0)return;   // （直し3）旧 O2-150：論理幅188の画面で縁側の母が右端に急に現れた。選択3の場面が終わる O2-200 から置く
   mom.age=heroAge()+24;mom.pose='sit';mom.wx=O2-3;mom.lx=mom.wx;mom.face=-1;mom.item=null;mom.st=2;mom.arms=Math.abs(dist-mom.wx)<34?'wave':null;placeP(mom,-1);}
 // 選択6：大木の丘。町へ行く商人の荷車と、包みを背負って木の下に立つ子
 const merch=mkP(LOOK.merch,45,O2+LM.tree+26,-1),goodsCart={wx:O2+LM.tree+44};
 const E6=addEv({id:'c6',at:O2+LM.tree-16,open:58,opts:['この子の 夢を 守りたい','この子と はなれたくない'],cond:()=>hasChild()});
 function sceneC6(dt){
-  if(phase!=='life'||dist<O2+LM.tree-170||dist>O3-20)return;
+  // （直し3）旧：O3-20 で場面を打ち切り、まだ画面内にいる荷車・商人・子が消えていた。O3+140 まで置き、荷車も 24→30 で去る
+  if(phase!=='life'||dist<O2+LM.tree-170||dist>O3+140)return;
   const e=E6,t=e.t;
   if(e.state===3)return;
   if(e.state<2){merch.wx=O2+LM.tree+26;merch.lx=merch.wx;merch.face=-1;merch.arms=dist>e.at-e.open?'beckon':null;goodsCart.wx=O2+LM.tree+44;}
   else{const go=(e.sel===0&&t>2.2)||(e.sel===1&&t>1.2)||(e.sel===-1&&t>2.4);merch.arms=null;
-    if(go){goodsCart.wx+=dt*24;merch.wx=Math.max(merch.wx,goodsCart.wx+18);}}
+    // （直し5）旧：荷車が動き出したコマに、商人が36ドット先の荷車の前へ瞬間移動していた。
+    // 新：選んだ所から荷車の前（梶棒の先）まで歩き（30ドット/秒、約1.2秒＝最も早い出発と同じ）、着いてから引いて去る
+    const hd=goodsCart.wx+18;
+    if(merch.wx<hd-0.5)toward(merch,hd,30,dt);
+    else if(go){goodsCart.wx+=dt*30;merch.wx=goodsCart.wx+18;}}
   drawCart(goodsCart.wx-camI,goodsCart.wx,'goods');placeP(merch,-1);}
 // ミオが連れ合いでない場合：秋は自分の家族と戸口に。冬は戸に青緑の肩掛けだけが掛かる
-const mioKid=mkP(LOOK.child,5,0,-1);mioKid.look=Object.assign({},LOOK.child,{cloth:'#9ac4b8'});
+const mioKid=mkP(LOOK.child,5,0,-1);mioKid.look=Object.assign({},LOOK.child,{cloth:'#9ac4b8',tuft:0});   // ミオの子に主人公の子の髷は付けない
 function sceneMioElse(dt){
   if(phase!=='life'||spouse==='mio'||E4.state!==2)return;
-  const h=O2+LM.mioHouse;if(dist<h-150||dist>h+150)return;
+  const h=O2+LM.mioHouse;if(dist<h-200||dist>h+150)return;   // 旧 h-150（広い画面で右端に出る余地があった）
   mio.age=heroAge();mio.pose='stand';mio.item=null;mio.wx=h+5;mio.lx=mio.wx;mio.face=-1;mio.arms=Math.abs(dist-mio.wx)<46?'wave':null;placeP(mio,-1);
   mioKid.age=heroAge()-27;mioKid.wx=h+13;mioKid.lx=mioKid.wx;mioKid.face=-1;placeP(mioKid,-1);}
 
 /* ===== 10d. 連れ合いと子（秋〜冬） ===== */
+// 子を背から下ろす（直し3）：旧＝赤子の絵が消えた同じコマに、2歳の子が連れ合いと重なる位置に立って現れ、26ドット/秒で走り出していた。
+// 新＝連れ合いがその場で膝をつく（0〜0.45秒は背に赤子）→ 子が背の位置に座って現れる（〜0.9秒）→ 二人とも立つ → 1.3秒から歩き出して追いつく。
+let dm=null;
 function sceneFamily(dt){
   if(phase!=='life'||dist<O2-60||E4.state!==2)return;
   const a=heroAge();
   const sp=spouse==='mio'?mio:spouse==='bride'?bride:null;
   const c7on=E7.state>=1;
+  if(sp&&!orphan&&!dm)dm={t:0,x:sp.wx};
+  const dmOn=!!dm&&dm.t<1.3;if(dmOn)dm.t+=dt;
   if(sp){sp.pose='stand';sp.age=spouse==='mio'?a:a-1;sp.item=null;
-    if(spouse==='mio'){
-      if(dist<O3+MIO_REST-16){toward(sp,dist-10,24,dt);sp.arms='hand';hero.arms='back';}
+    if(dmOn){sp.wx=dm.x;sp.lx=dm.x;sp.pose=dm.t<0.9?'kneel':'stand';sp.item=dm.t<0.45?'baby':null;sp.arms=null;sp.face=1;placeP(sp,spouse==='mio'?-1:1);}
+    else if(spouse==='mio'){   // 手は隣に並んでからつなぐ
+      if(dist<O3+MIO_REST-16){toward(sp,dist-10,24,dt);const near=Math.abs(sp.wx-(dist-10))<2;sp.arms=near?'hand':null;if(near)hero.arms='back';}
       else if(sp.wx<O3+MIO_REST-0.5&&!sp.sat){toward(sp,O3+MIO_REST,7,dt);sp.arms=null;}
       else{sp.sat=1;sp.wx=O3+MIO_REST;sp.lx=sp.wx;sp.pose='sit';sp.face=1;sp.arms=(dist-sp.wx<44)?'wave':null;}
       if(dist<O3+MIO_REST+220)placeP(sp,-1);
-    }else if(!c7on||E7.state===0){toward(sp,dist+10,24,dt);sp.arms='back';hero.arms='hand';placeP(sp,1);}
+    }else if(!c7on||E7.state===0){toward(sp,dist+10,24,dt);const near=Math.abs(sp.wx-(dist+10))<2;sp.arms=near?'back':null;if(near)hero.arms='hand';placeP(sp,1);}
   }
   // 子：連れ合いの背から降り、先を歩く。歩きながら育つ
   if(!hasChild())return;
   const k=famKid(),ahead=spouse==='bride'?22:11;
   k.age=childAge()+(orphan?0.5:0);k.pose='stand';
+  if(dmOn){if(dm.t<0.45)return;   // まだ背の上
+    if(!k.init){k.init=1;k.wx=dm.x-5;k.lx=k.wx;}
+    k.pose=dm.t<0.9?'sit':'stand';k.face=1;k.item='bowl';k.arms=null;k.run=0;placeP(k,1);return;}
   if(!k.init){k.init=1;if(!orphan){k.wx=sp?sp.wx:dist+ahead;k.lx=k.wx;}}
   if(E6.state<2||E6.state===3){
-    if(E6.state!==3&&dist>O2+250){k.item='bundle';k.run=k.wx<O2+LM.tree-7?1:0;toward(k,O2+LM.tree-6,40,dt);if(k.wx>=O2+LM.tree-6.5){k.face=1;k.arms=null;}}
-    else{k.item=dist<O2+60?'bowl':null;k.run=Math.abs(k.wx-(dist+ahead))>6?1:0;toward(k,dist+ahead,26,dt);k.arms=null;}
+    if(E6.state!==3&&dist>O2+250){   // 木の下へ先に走り、置いてある包みを背負う（旧：走り出した瞬間に包みが背中に現れた）
+      if(!k.pack&&k.wx>=O2+LM.tree-7)k.pack=1;
+      k.item=k.pack?'bundle':null;k.run=k.wx<O2+LM.tree-7?1:0;toward(k,O2+LM.tree-6,40,dt);if(k.wx>=O2+LM.tree-6.5){k.face=1;k.arms=null;}}
+    else{k.item=(dist<O2+60&&!orphan)?'bowl':null;k.run=Math.abs(k.wx-(dist+ahead))>6?1:0;toward(k,dist+ahead,k.age<4?22:26,dt);k.arms=null;}   // 拾われた村の子は椀を持っていない
+    if(E6.state!==3&&!k.pack&&dist>O2+150){const bx=R(O2+LM.tree-3-camI);rect(bx,GY-4,5,4,'#7a8ab0');rect(bx+1,GY-3,3,1,'#aab4d0');}   // 木の根もとの包み
     placeP(k,1);return;}
   const t=E6.t;
-  if(E6.sel===1){if(t<1.2){k.face=-1;k.arms=null;}else{k.item=null;toward(k,dist+ahead,24,dt);k.run=Math.abs(k.wx-(dist+ahead))>6?1:0;}
+  if(E6.sel===1){if(t<1.2){k.face=-1;k.arms=null;}else{k.item=null;toward(k,dist+ahead,24,dt);k.run=Math.abs(k.wx-(dist+ahead))>6?1:0;
+      if(dist<O3){const bx=R(O2+LM.tree-3-camI);rect(bx,GY-4,5,4,'#7a8ab0');rect(bx+1,GY-3,3,1,'#aab4d0');}}   // 包みは木の根もとに下ろして戻る（旧：背中から消えた）
     if(dist>O3){k.item='baby';if(c7on&&E7.state>=1)return;}
     placeP(k,1);return;}
-  // 行ってしまう（選んだ／選ばなかった）
-  if(dist>O3-20)return;
-  if(E6.sel===0){k.arms=t>2.6?'wave':null;if(t<2.2)toward(k,goodsCart.wx-10,18,dt);else k.wx=Math.max(k.wx,goodsCart.wx-10);}
-  else{if(t>2.4)k.wx=Math.max(k.wx,goodsCart.wx-10);}
+  // 行ってしまう（選んだ／選ばなかった）。荷車が画面から出るまで置く（旧 O3-20 で画面の中で消えていた）
+  if(dist>O3+140)return;
+  // （直し5）旧：「選ばず」では子が木の下に立ったまま、荷車が動き出したコマに40ドット先の荷車の後ろへ瞬間移動していた
+  // （「夢を守る」でも 2.2秒の時点の残りを一コマで詰めていた）。新：どちらも荷車の後ろまで歩き、追いついたら荷車と同じ速さで付いて行く
+  const tg=goodsCart.wx-10;
+  if(E6.sel===0){k.arms=t>2.6?'wave':null;toward(k,tg,t<2.2?18:40,dt);}
+  else if(t>0.3)toward(k,tg,t<2.4?18:40,dt);
   placeP(k,1);
 }
 
@@ -653,7 +768,9 @@ function sceneFamily(dt){
 const retChild=mkP(LOOK.cityChild,40,O3+GROUP,-1),gkid=mkP(Object.assign({},LOOK.child,{cloth:'#e8c050'}),7,O3+GROUP+9,-1);
 const villL=[mkP(LOOK.vil1,60,O3+GROUP+20,-1),mkP(LOOK.vil2,58,O3+GROUP+28,-1)];
 const grandKid=()=>T.c6===0||T.c6===1;
-const E7=addEv({id:'c7',at:O3+LM.graves+36-9,open:44,opts:['',''],optsF:()=>['ミオの そばに いたい',grandKid()?'まごの かおが 見たい':'もうすこし 生きたい']});
+// （直し3）at を 18 ドット手前へ（旧 O3+LM.graves+36-9）。「ミオのそば」は at+10 で止まり（減速が選んだ瞬間から連続する）、
+// 座った足先（止まった所＋12）とミオの墓（O3+521〜526）の間に3ドット空く
+const E7=addEv({id:'c7',at:O3+LM.graves+36-27,open:44,opts:['',''],optsF:()=>['ミオの そばに いたい',grandKid()?'まごの かおが 見たい':'もうすこし 生きたい']});
 let stopX=null,death=null,heroDeathX=null,lantern=null;
 function sceneC7(dt){
   if(phase!=='life'||dist<O3+LM.graves-170)return;
@@ -669,7 +786,7 @@ function sceneC7(dt){
     if(e.state===0&&(p===famKid()||p===bride))return;   // 窓が出るまでは一緒に歩いている（sceneFamily が動かす）
     if(e.state<2){if(p===retChild||p===gkid||villL.includes(p)){p.wx=home;p.lx=home;p.face=-1;}else{toward(p,home,26,dt);if(p.wx>=home-0.5)p.face=-1;}p.arms=null;p.pose='stand';}
     else if(e.sel===0){ // その場に座る主人公に灯りを置いて、去っていく
-      if(i===0&&t>2&&t<4.5){toward(p,stopX+14,14,dt);if(Math.abs(p.wx-(stopX+14))<1&&!lantern)lantern={x:stopX+11};p.item=lantern?null:p.item;}
+      if(i===0&&t>2&&t<4.5){toward(p,stopX+17,14,dt);if(Math.abs(p.wx-(stopX+17))<1&&!lantern)lantern={x:stopX+14};p.item=lantern?null:p.item;}   // 灯りは足先のすぐ先に（旧 +11：座った足と重なった）
       else if(t>=4.5){toward(p,home+200,12,dt);}}
     else if(e.sel===1){ // 家族と並んで家へ
       if(p===gkid){toward(p,dist+20,30,dt);p.run=Math.abs(p.wx-(dist+20))>5?1:0;}
@@ -679,9 +796,11 @@ function sceneC7(dt){
     placeP(p,p===gkid?1:-1);});
   if(lantern){const lx=R(lantern.x-camI);rect(lx,GY-5,3,4,'#ffd860');rect(lx+1,GY-4,1,2,'#fff4c0');b.globalAlpha=0.18;b.fillStyle='#ffe890';disc(b,lx+1,GY-4,7);b.globalAlpha=1;}
   // 主人公の止まり方
-  if(e.state===2&&stopX===null){stopX=e.sel===0?e.at+1:e.sel===1?O4-10:O4+40;}   // 墓のそば／家の縁側／家も通り過ぎた先の道ばた
+  // 墓のそば／家の縁側／家も通り過ぎた先の道ばた。（直し3）旧：墓のそばは選んだ1ドット先で、速さが1コマで1割に落ちる急停止だった。
+  // 10ドット先にして、speedStop（残り10ドットで線形に減る）が選んだ瞬間に 1 から始まるようにする
+  if(e.state===2&&stopX===null){stopX=e.sel===0?e.at+10:e.sel===1?O4-10:O4+40;}
   if(stopX!==null&&!death&&dist>=stopX-0.4){death={t:0};heroDeathX=stopX;}
-  if(death)hero.pose='sit';
+  if(death)hero.pose=death.t<0.35?'kneel':'sit';   // 一瞬膝をついてから座る（旧：立ち姿から1コマで座り姿）
 }
 function speedStop(){if(stopX===null)return 1;return clamp((stopX-dist)/10,0,1);}
 // 道ばたの石（毎周同じ場所。冬にミオが腰を下ろす）
@@ -690,9 +809,9 @@ function drawStone(x){rect(x-5,GY-4,11,4,'#8a8892');rect(x-4,GY-5,9,1,'#a6a4ae')
 /* ===== 11. 主人公の描画 ===== */
 function drawHero(){const coda=phase==='coda'||phase==='end',a=coda?6:heroAge(),L=coda?LOOK.next:heroLook(a);
   if(coda&&phase==='end'&&fade>=1)return;
-  const lift=hero.run?3:(a<5?1:2),g=gait(hero.w,dist,1,lift);
-  DL.push({z:0,o:{look:L,age:a,x:HX,gy:GY,dy:hero.dy,face:1,legs:g.legs,bob:g.bob,swing:g.swing,pose:hero.pose,arms:hero.arms,item:hero.item,
-    t:hero.t||0,run:hero.run,build:hero.build,hood:hero.hood,neck:hero.neck}});}
+  const lift=hero.run?3:(a<5?1:2),g=gait(hero.w,dist,1,lift),spd=coda?26:(hero.v||0),mv=spd>0.05;   // 止まっている時（序）は足をそろえ腕を下ろす
+  DL.push({z:0,o:{look:L,age:a,x:HX,gy:GY,dy:hero.dy,face:1,legs:mv?g.legs:null,bob:mv?g.bob:0,swing:mv?g.swing:0,pose:hero.pose,arms:hero.arms,item:hero.item,
+    t:hero.t||0,run:hero.run,build:hero.build,hood:hero.hood,neck:hero.neck,spd}});}
 // 水の手前（川に入ったときの足元）
 function drawWaterFront(){if(hero.dy>3){const u=dist-LM.river;if(u>-4&&u<LM.riverW+4){rect(HX-8,GY+hero.dy-4,16,1,P.waterL);b.globalAlpha=0.65;rect(HX-8,GY+hero.dy-3,16,4,P.water);b.globalAlpha=1;}}}
 
@@ -700,16 +819,22 @@ function drawWaterFront(){if(hero.dy>3){const u=dist-LM.river;if(u>-4&&u<LM.rive
 let ready=false;
 let textA=0;
 function startCoda(){phase='coda';dist=O4+18;hero.w=mkW();hero.run=1;hero.pose='walk';hero.hood=false;hero.build=0;hero.neck=0;hero.dy=0;
-  cam=dist-HX;camI=Math.floor(cam);PART.length=0;fade=1;}
+  cam=dist-HX;camI=Math.round(cam);PART.length=0;fade=1;}
+// カメラの整数位置（直し5）：旧 Math.floor。主人公は世界の floor(dist) のドットに、他の人は R(wx) に描かれ、丸め方が違うため
+// 主人公と並んで歩く人が1ドットごとに2回、左右へ1ドット震えていた（主人公の踏み足も半ドットおきに1ドット滑っていた）。
+// 四捨五入にそろえると、主人公＝R(dist)、他の人＝R(wx) になり、整数の間隔で並ぶ人は主人公に対して止まって見える。
 function update(dt){
   now+=dt;
   if(phase==='life'){
     director(dt);
-    spdM+=(spdT-spdM)*Math.min(1,dt*2.2);
-    const a=heroAge();const v=death?0:kf(SPEEDK,a)*spdM*speedMods()*speedStop();
-    const dd=v*dt;dist+=dd;
+    // 速さ（直し3）：旧＝一次遅れ（変わり始めが急で、走る・祖母に合わせる等は1コマで切り替わっていた）。
+    // 新＝臨界減衰のばね。窓・走る・祖母に合わせる、のすべてを同じばねで追う。減速は少し速く、戻りはゆっくり。
+    const tg=spdT*speedMods(),sw=tg<spdM?2.6:1.8;
+    spdV+=(sw*sw*(tg-spdM)-2*sw*spdV)*dt;spdM=clamp(spdM+spdV*dt,0.2,1.6);
+    const a=heroAge();const v=death?0:kf(SPEEDK,a)*spdM*speedStop()*introGo();
+    hero.v=v;const dd=v*dt;dist+=dd;
     const L=kf(STRIDEK,a)*(hero.run?1.4:1);if(dd>0)wstep(hero.w,dist,dd,L,1);
-    cam=dist-HX;const pc=camI;camI=Math.floor(cam);
+    cam=dist-HX;const pc=camI;camI=Math.round(cam);
     P=seasonAt(Math.min(dist/LAP,3.75));updParts(dt,camI-pc);
     fade=Math.max(0,fade-dt*0.8);
     // 死：座ったまま雪が降り、暗くなる →「つぎの いのちへ」
@@ -718,27 +843,27 @@ function update(dt){
       if(death.t>9.4){textA=0;startCoda();}}
   }else if(phase==='coda'){
     const v=26,dd=v*dt;dist+=dd;wstep(hero.w,dist,dd,kf(STRIDEK,6)*1.4,1);
-    cam=dist-HX;const pc=camI;camI=Math.floor(cam);P=seasonAt(4);updParts(dt,camI-pc);
+    cam=dist-HX;const pc=camI;camI=Math.round(cam);P=seasonAt(4);updParts(dt,camI-pc);
     fade=Math.max(0,fade-dt*0.6);
     if(dist>O4+LM.graves+74){phase='end';}
   }else if(phase==='end'){
     const v=26*Math.max(0,1-fade),dd=v*dt;dist+=dd;if(dd>0)wstep(hero.w,dist,dd,kf(STRIDEK,6)*1.4,1);
-    cam=dist-HX;const pc=camI;camI=Math.floor(cam);updParts(dt,camI-pc);
+    cam=dist-HX;const pc=camI;camI=Math.round(cam);updParts(dt,camI-pc);
     fade=Math.min(1,fade+dt*0.5);
   }
 }
 function render(){
   if(!P.sky)P=seasonAt(dist/LAP);
   drawSky();drawFar();drawMid();drawGround();drawRivers();drawSeaZone();drawLandmarks();
-  DL.length=0;const dt=lastDt;
+  DL.length=0;FX.length=0;const dt=lastDt;
   if(phase==='life'){
     hero.arms=null;hero.item=null;hero.run=0;hero.dy=0;if(!death)hero.pose='walk';
     bodyTrace();
-    sceneIntro(dt);sceneC1(dt);sceneC2(dt);sceneC3(dt);sceneC4(dt);sceneDad(dt);sceneC5(dt);scenePorch(dt);sceneC6(dt);
+    sceneIntro(dt);sceneC1(dt);sceneC2(dt);sceneC3(dt);sceneC4(dt);sceneDad(dt);sceneRice(dt);sceneC5(dt);scenePorch(dt);sceneC6(dt);
     sceneMioElse(dt);sceneFamily(dt);sceneC7(dt);
   }else sceneCoda(dt);
   drawHero();
-  DL.sort((p,q)=>p.z-q.z);for(const d of DL)person(d.o);
+  DL.sort((p,q)=>p.z-q.z);for(const d of DL)person(d.o);for(const f of FX)twinkle(f);
   drawWaterFront();
   drawParts();
   drawWin();
